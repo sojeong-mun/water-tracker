@@ -1,6 +1,7 @@
 import type { UserProfile } from '../types';
 import { supabase } from './supabaseClient';
 import { toProfile } from './mappers';
+import { calcDailyGoal } from './profileService';
 
 /** 현재 로그인한 사용자 프로필을 가져온다 */
 export async function getCurrentUser(): Promise<UserProfile | null> {
@@ -23,26 +24,51 @@ export async function signIn(email: string, password: string): Promise<UserProfi
   });
   if (authError || !authData.user) throw new Error(authError?.message ?? '로그인 실패');
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('user_id', authData.user.id)
-    .single();
-  if (error || !data) throw new Error('프로필 조회 실패');
-
-  return toProfile(data);
+  const profile = await ensureProfile(authData.user.id, authData.user.user_metadata);
+  return profile;
 }
 
-/** 회원가입한다 */
-export async function signUp(email: string, password: string): Promise<UserProfile> {
-  const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
-  if (authError || !authData.user) throw new Error(authError?.message ?? '회원가입 실패');
+/** 회원가입한다 (이메일 확인 필요 — 프로필은 첫 로그인 시 생성) */
+export async function signUp(
+  email: string,
+  password: string,
+  metadata: { nickname: string; weightKg: number | null },
+): Promise<void> {
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        nickname: metadata.nickname,
+        weight_kg: metadata.weightKg,
+      },
+    },
+  });
+  if (error) throw new Error(error.message);
+}
 
-  const { data, error } = await supabase
+/** 프로필이 없으면 생성하고, 있으면 조회한다 */
+export async function ensureProfile(
+  userId: string,
+  metadata: Record<string, unknown> = {},
+): Promise<UserProfile> {
+  const { data: existing } = await supabase
     .from('profiles')
-    .insert({ user_id: authData.user.id })
-    .select()
+    .select('*')
+    .eq('user_id', userId)
     .single();
+
+  if (existing) return toProfile(existing);
+
+  const weightKg = metadata.weight_kg ? Number(metadata.weight_kg) : null;
+  const insert: Record<string, unknown> = { user_id: userId };
+  if (metadata.nickname) insert.current_title = metadata.nickname;
+  if (weightKg && weightKg > 0) {
+    insert.weight_kg = weightKg;
+    insert.daily_goal_ml = calcDailyGoal(weightKg);
+  }
+
+  const { data, error } = await supabase.from('profiles').insert(insert).select().single();
   if (error || !data) throw new Error('프로필 생성 실패');
 
   return toProfile(data);

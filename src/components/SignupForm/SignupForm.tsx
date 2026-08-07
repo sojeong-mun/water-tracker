@@ -140,6 +140,15 @@ export function SignupForm({ onSubmit, onNavigateLogin }: SignupFormProps) {
           value={passwordConfirm}
           onChange={(e) => setPasswordConfirm(e.currentTarget.value)}
           leadingIcon={<LockIcon />}
+          trailingSlot={
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+            >
+              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+            </button>
+          }
           state={passwordMismatch ? 'error' : 'default'}
           error={passwordMismatch ? '비밀번호가 일치하지 않습니다' : undefined}
           autoComplete="new-password"

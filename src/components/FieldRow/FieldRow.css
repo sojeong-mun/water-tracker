@@ -1,7 +1,9 @@
 .field-row {
   display: grid;
   grid-template-columns: var(--fr-columns);
+  max-width: 100%;
   gap: var(--fr-gap);
+  min-width: 0;
 }
 
 @media (max-width: 900px) {

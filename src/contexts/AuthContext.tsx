@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { UserProfile } from '../types';
 import { supabase } from '../services/supabaseClient';
-import { toProfile } from '../services/mappers';
+import { ensureProfile } from '../services/authService';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -22,15 +22,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
         return;
       }
-      supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .single()
-        .then(({ data }) => {
-          if (data) setUser(toProfile(data));
-          setLoading(false);
-        });
+      ensureProfile(authUser.id, authUser.user_metadata)
+        .then((profile) => setUser(profile))
+        .finally(() => setLoading(false));
     });
 
     // auth 상태 변화 구독
@@ -41,14 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         return;
       }
-      supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .single()
-        .then(({ data }) => {
-          if (data) setUser(toProfile(data));
-        });
+      ensureProfile(session.user.id, session.user.user_metadata).then((profile) =>
+        setUser(profile),
+      );
     });
 
     return () => subscription.unsubscribe();
