@@ -1,0 +1,31 @@
+.cup-progress {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  height: 44px;
+}
+
+.cup-progress__slot {
+  flex: 1;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--segment-empty);
+  transition: background-color 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cup-progress__slot {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .cup-progress {
+    gap: 4px;
+    height: 26px;
+  }
+
+  .cup-progress__slot {
+    border-radius: 5px;
+  }
+}

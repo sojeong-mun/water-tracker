@@ -1,0 +1,55 @@
+.bottom-sheet {
+  border: none;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85vh;
+  margin: auto auto 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-card);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+}
+
+.bottom-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.bottom-sheet__inner {
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom-sheet__grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+  margin: var(--space-3) auto var(--space-2);
+}
+
+.bottom-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-5);
+}
+
+.bottom-sheet__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.bottom-sheet__close {
+  display: flex;
+  padding: var(--space-1);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.bottom-sheet__body {
+  padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+}

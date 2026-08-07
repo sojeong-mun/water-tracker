@@ -1,0 +1,50 @@
+.quick-add-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 6px;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    transform 0.1s;
+  min-width: 0;
+  text-align: center;
+}
+
+.quick-add-btn:active {
+  transform: scale(0.95);
+}
+
+.quick-add-btn__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.quick-add-btn__label {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .quick-add-btn {
+    border-radius: 15px;
+    padding: 13px 2px;
+  }
+
+  .quick-add-btn__icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .quick-add-btn__label {
+    font-size: 10.5px;
+    margin-top: 4px;
+  }
+}

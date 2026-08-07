@@ -1,0 +1,185 @@
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Header ── */
+.home__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home__header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.home__title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.home__date {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+/* ── Toast ── */
+.home__toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  background: var(--cat-water-tint);
+  border: 1px solid var(--gauge-shell-border);
+  border-radius: 14px;
+  color: #081f5c;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.home__toast-icon {
+  display: flex;
+  color: var(--cat-water);
+}
+
+.home__toast-text {
+  flex: 1;
+}
+
+.home__toast-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #4a6fc0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ── Gauge Card ── */
+.home__gauge-card {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.home__gauge-card--mobile {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.home__gauge-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home__gauge-card--mobile .home__gauge-info {
+  align-self: stretch;
+  align-items: center;
+}
+
+.home__pct {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--cat-water);
+}
+
+.home__gauge-desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 6px 0 14px;
+}
+
+.home__gauge-desc b {
+  color: var(--color-text);
+}
+
+.home__stat-cards {
+  display: flex;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.home__stat-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.home__stat-card-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.home__stat-card-value {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+/* ── Quick Add ── */
+.home__quick-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Entry List ── */
+.home__entry-section {
+  /* margin-top: var(--space-2); */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .home {
+    gap: 14px;
+  }
+
+  .home__header {
+    align-items: center;
+  }
+
+  .home__title {
+    font-size: 19px;
+  }
+
+  .home__date {
+    font-size: 11.5px;
+  }
+
+  .home__gauge-desc {
+    font-size: 12.5px;
+    text-align: center;
+    margin: 4px 0 10px;
+  }
+}

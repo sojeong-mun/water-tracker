@@ -7,8 +7,7 @@
 
 /* Desktop: 좌측 세로 패널 */
 .brand-panel--side {
-  width: 100%;
-  max-width: 320px;
+  width: 320px;
   min-height: 100%;
   padding: var(--space-6) var(--space-6);
   justify-content: center;

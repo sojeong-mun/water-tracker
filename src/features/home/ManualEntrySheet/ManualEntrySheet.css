@@ -1,0 +1,72 @@
+.manual-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.manual-sheet__cats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.manual-sheet__cat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-card);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.manual-sheet__cat span {
+  line-height: 0;
+}
+
+.manual-sheet__cat-icon {
+  display: flex;
+}
+
+.manual-sheet__cat--active {
+  font-weight: 700;
+}
+
+.manual-sheet__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.manual-sheet__step-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.manual-sheet__step-btn:hover {
+  background: var(--color-surface);
+}
+
+.manual-sheet__amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--color-text);
+  min-width: 120px;
+  text-align: center;
+}

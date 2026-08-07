@@ -1,0 +1,65 @@
+import { createElement } from 'react';
+import { getCategoryById } from '../../../constants/categories';
+import { EditIcon } from '../../../components/icons/EditIcon';
+import { TrashIcon } from '../../../components/icons/TrashIcon';
+import './EntryList.css';
+
+export interface EntryData {
+  id: string;
+  categoryId: string;
+  amount: number;
+  time: string;
+}
+
+interface EntryListProps {
+  entries: EntryData[];
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
+}
+
+export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
+  if (entries.length === 0) {
+    return <p className="entry-list__empty">아직 기록이 없어요</p>;
+  }
+
+  return (
+    <div className="entry-list">
+      {entries.map((entry) => {
+        const cat = getCategoryById(entry.categoryId);
+        return (
+          <div key={entry.id} className="entry-item">
+            <span
+              className="entry-item__chip"
+              style={{
+                background: `var(${cat?.tintVar ?? '--cat-water-tint'})`,
+                color: `var(${cat?.iconVar ?? '--cat-water-ink'})`,
+              }}
+            >
+              {cat ? createElement(cat.Icon, { size: 16 }) : null}
+            </span>
+            <div className="entry-item__info">
+              <span className="entry-item__label">{cat?.label ?? '물'}</span>
+              <span className="entry-item__time">{entry.time}</span>
+            </div>
+            <div className="entry-item__value">
+              <span className="entry-item__amount">{entry.amount}</span>
+              <span className="entry-item__unit">ml</span>
+            </div>
+            <div className="entry-item__actions">
+              {onEdit && (
+                <button type="button" className="entry-item__action" onClick={() => onEdit(entry.id)} aria-label="수정">
+                  <EditIcon size={14} />
+                </button>
+              )}
+              {onDelete && (
+                <button type="button" className="entry-item__action" onClick={() => onDelete(entry.id)} aria-label="삭제">
+                  <TrashIcon size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

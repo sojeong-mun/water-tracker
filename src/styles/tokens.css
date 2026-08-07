@@ -32,6 +32,49 @@
   --color-danger: #9E5347;
   --color-danger-tint: #FBF0EC;
 
+  /* category — water */
+  --cat-water: #334EAC;
+  --cat-water-ink: #334EAC;
+  --cat-water-tint: #E9F1FF;
+  --cat-water-line: #BAD6EB;
+
+  /* category — coffee */
+  --cat-coffee: #8A6F4E;
+  --cat-coffee-icon: #8A6F4E;
+  --cat-coffee-bar: #C4A484;
+  --cat-coffee-tint: #FAF3EA;
+  --cat-coffee-line: #EBDDC9;
+
+  /* category — tea */
+  --cat-tea: #3F7A63;
+  --cat-tea-icon: #7FBFA3;
+  --cat-tea-bar: #7FBFA3;
+  --cat-tea-tint: #EDF7F1;
+  --cat-tea-line: #CFEADD;
+
+  /* category — drink */
+  --cat-drink: #4A63A8;
+  --cat-drink-icon: #7096D1;
+  --cat-drink-bar: #7096D1;
+  --cat-drink-tint: #EFF3FD;
+  --cat-drink-line: #BAD6EB;
+
+  /* gauge */
+  --gauge-shell-bg: #E9F1FF;
+  --gauge-shell-border: #BAD6EB;
+  --gauge-fill: linear-gradient(180deg, #D0E3FF, #7096D1);
+  --gauge-crest: #D0E3FF;
+  --gauge-value-ink: #081F5C;
+  --gauge-goal-line: rgba(255, 255, 255, .75);
+  --gauge-inner-shadow: inset 0 -4px 12px rgba(42, 77, 136, .1);
+  --gauge-base: #E2E2E1;
+  --segment-empty: #E2E2E1;
+
+  /* nav */
+  --nav-active-bg: var(--cat-water-tint);
+  --nav-active-fg: var(--color-accent);
+  --nav-idle-fg: var(--color-text-secondary);
+
   /* radius */
   --radius-input: 12px;
   --radius-input-mobile: 13px;
@@ -43,6 +86,10 @@
   --shadow-input: 0 1px 2px rgba(42, 77, 136, 0.05);
   --shadow-button: 0 8px 20px rgba(51, 78, 172, 0.28);
   --shadow-card: 0 10px 34px rgba(42, 77, 136, 0.14);
+  --shadow-panel: 0 4px 18px rgba(42, 77, 136, .07);
+  --shadow-row: 0 2px 10px rgba(42, 77, 136, .05);
+  --shadow-quickadd: 0 6px 14px rgba(42, 77, 136, .35);
+  --border-hairline: #E7E7E6;
   --focus-ring: 0 0 0 3px rgba(51, 78, 172, 0.1);
 
   /* spacing */
@@ -86,8 +133,47 @@
   --color-warning: #d4a24e;
   --color-danger: #c47268;
   --color-danger-tint: #3a2520;
+
+  /* category dark overrides */
+  --cat-water: #a9c6f5;
+  --cat-water-ink: #a9c6f5;
+  --cat-water-tint: #1e2a3d;
+  --cat-water-line: #2a3a55;
+  --cat-coffee: #D9C3A5;
+  --cat-coffee-icon: #D9C3A5;
+  --cat-coffee-bar: #D9C3A5;
+  --cat-coffee-tint: #2a2520;
+  --cat-coffee-line: #3d352a;
+  --cat-tea: #9FD4BC;
+  --cat-tea-icon: #9FD4BC;
+  --cat-tea-bar: #9FD4BC;
+  --cat-tea-tint: #1e2d28;
+  --cat-tea-line: #2a3d35;
+  --cat-drink: #B7C9F2;
+  --cat-drink-icon: #B7C9F2;
+  --cat-drink-bar: #B7C9F2;
+  --cat-drink-tint: #1e2540;
+  --cat-drink-line: #2a3555;
+
+  /* gauge dark */
+  --gauge-fill: linear-gradient(180deg, #3a5580, #5a7dbf);
+  --gauge-crest: #4a6a9e;
+  --gauge-shell-bg: #1e2a3d;
+  --gauge-shell-border: #2a3a55;
+  --gauge-value-ink: #c4d8f5;
+  --gauge-goal-line: rgba(255, 255, 255, .3);
+  --gauge-inner-shadow: inset 0 -4px 12px rgba(0, 0, 0, .2);
+  --gauge-base: #3a4556;
+  --segment-empty: #3a4556;
+
+  --nav-active-bg: #1e2a3d;
+
   --shadow-input: 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-button: 0 8px 20px rgba(0, 0, 0, 0.35);
   --shadow-card: 0 10px 34px rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 4px 18px rgba(0, 0, 0, .15);
+  --shadow-row: 0 2px 10px rgba(0, 0, 0, .1);
+  --shadow-quickadd: 0 6px 14px rgba(0, 0, 0, .5);
+  --border-hairline: #2c3644;
   --focus-ring: 0 0 0 3px rgba(169, 198, 245, 0.15);
 }

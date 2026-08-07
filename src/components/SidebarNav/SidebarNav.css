@@ -1,0 +1,42 @@
+.sidebar-nav {
+  width: 180px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 14px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-card);
+  min-height: 100vh;
+}
+
+.sidebar-nav__logo {
+  padding: 0 6px 20px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sidebar-nav__logo-chip {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--cat-water);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-nav__logo-text {
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.sidebar-nav__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -7,7 +7,7 @@ export function DropletIcon({ size = 24 }: { size?: number }) {
       fill="currentColor"
       aria-hidden="true"
     >
-      <path d="M12 2.69l.94 1.06C13.8 4.72 18 9.44 18 14a6 6 0 1 1-12 0c0-4.56 4.2-9.28 5.06-10.25L12 2.69z" />
+      <path d="M12 2.5c4 5 7 8.4 7 12a7 7 0 0 1-14 0c0-3.6 3-7 7-12z" />
     </svg>
   );
 }

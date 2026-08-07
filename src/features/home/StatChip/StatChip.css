@@ -1,0 +1,19 @@
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stat-chip--accent {
+  background: var(--cat-water-tint);
+  color: var(--cat-water);
+}
+
+.stat-chip--neutral {
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}

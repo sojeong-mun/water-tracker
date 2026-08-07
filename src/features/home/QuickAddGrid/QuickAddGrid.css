@@ -1,0 +1,11 @@
+.quick-add-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .quick-add-grid {
+    gap: 7px;
+  }
+}

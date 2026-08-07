@@ -1,3 +1,168 @@
+import { useState, useCallback, useEffect } from 'react';
+import { AppShell } from '../components/AppShell/AppShell';
+import { Card } from '../components/Card/Card';
+import { SectionTitle } from '../components/SectionTitle/SectionTitle';
+import { Modal } from '../components/Modal/Modal';
+import { BottomSheet } from '../components/BottomSheet/BottomSheet';
+import { CupGauge } from '../features/home/CupGauge/CupGauge';
+import { QuickAddGrid } from '../features/home/QuickAddGrid/QuickAddGrid';
+import { ManualEntryButton } from '../features/home/ManualEntryButton/ManualEntryButton';
+import { ManualEntrySheet } from '../features/home/ManualEntrySheet/ManualEntrySheet';
+import { EntryList, type EntryData } from '../features/home/EntryList/EntryList';
+import { StatChip } from '../features/home/StatChip/StatChip';
+import { DropletIcon } from '../components/icons/DropletIcon';
+import './Home.css';
+
+const GOAL = 2000;
+const CUP_UNIT = 200;
+
+function formatTime(date: Date): string {
+  return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function formatDate(date: Date): string {
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  const weekday = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][date.getDay()];
+  return `${m}월 ${d}일 ${weekday}`;
+}
+
+function formatDateShort(date: Date): string {
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  const weekday = ['일', '월', '화', '수', '목', '금', '토'][date.getDay()];
+  return `${m}월 ${d}일 ${weekday}`;
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const handler = (e: MediaQueryListEvent) => setMatches(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, [query]);
+
+  return matches;
+}
+
 export function Home() {
-  return <div>Home</div>;
+  const [entries, setEntries] = useState<EntryData[]>([]);
+  const [showToast, setShowToast] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const isMobile = useMediaQuery('(max-width: 900px)');
+
+  const total = entries.reduce((sum, e) => sum + e.amount, 0);
+  const pct = Math.min(100, Math.round((total / GOAL) * 100));
+  const remaining = Math.max(0, GOAL - total);
+  const cupsLeft = Math.ceil(remaining / CUP_UNIT);
+
+  const addEntry = useCallback((categoryId: string, amount: number) => {
+    const entry: EntryData = {
+      id: crypto.randomUUID(),
+      categoryId,
+      amount,
+      time: formatTime(new Date()),
+    };
+    setEntries((prev) => [entry, ...prev]);
+  }, []);
+
+  const deleteEntry = useCallback((id: string) => {
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
+  const handleManualSubmit = useCallback(
+    (categoryId: string, amount: number) => {
+      addEntry(categoryId, amount);
+      setSheetOpen(false);
+    },
+    [addEntry],
+  );
+
+  const manualSheet = <ManualEntrySheet onSubmit={handleManualSubmit} />;
+  const now = new Date();
+
+  return (
+    <AppShell active="home">
+      <div className="home">
+        {/* Header */}
+        <div className="home__header">
+          <div className="home__header-left">
+            <h1 className="home__title">오늘</h1>
+            <span className="home__date">
+              {isMobile ? formatDateShort(now) : formatDate(now)}
+            </span>
+          </div>
+          {showToast ? (
+            <div className="home__toast">
+              <span className="home__toast-icon">
+                <DropletIcon size={16} />
+              </span>
+              <span className="home__toast-text">물 마실 시간이에요!</span>
+              <button
+                type="button"
+                className="home__toast-close"
+                onClick={() => setShowToast(false)}
+                aria-label="닫기"
+              >
+                &times;
+              </button>
+            </div>
+          ) : isMobile ? (
+            <StatChip label="연속 4일 🔥" />
+          ) : null}
+        </div>
+
+        {/* Gauge Card */}
+        <Card>
+          <div className={`home__gauge-card ${isMobile ? 'home__gauge-card--mobile' : ''}`}>
+            <CupGauge current={total} goal={GOAL} size={isMobile ? 'lg' : 'sm'} />
+            <div className="home__gauge-info">
+              <span className="home__pct">{pct}%</span>
+              <p className="home__gauge-desc">
+                목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
+              </p>
+              <div className="home__stat-cards">
+                <div className="home__stat-card">
+                  <span className="home__stat-card-label">연속 달성</span>
+                  <span className="home__stat-card-value">4일</span>
+                </div>
+                <div className="home__stat-card">
+                  <span className="home__stat-card-label">오늘 기록</span>
+                  <span className="home__stat-card-value">{entries.length}회</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Quick Add */}
+        <div className="home__quick-section">
+          <SectionTitle>빠른 기록</SectionTitle>
+          <QuickAddGrid onAdd={addEntry} />
+          <ManualEntryButton onClick={() => setSheetOpen(true)} />
+        </div>
+
+        {/* Entry List */}
+        {entries.length > 0 && (
+          <div className="home__entry-section">
+            <SectionTitle trailing={<span>{entries.length}건</span>}>오늘 기록</SectionTitle>
+            <EntryList entries={entries} onEdit={() => {}} onDelete={deleteEntry} />
+          </div>
+        )}
+
+        {/* Manual Entry: Modal (desktop) / BottomSheet (mobile) */}
+        {isMobile ? (
+          <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="직접 입력">
+            {manualSheet}
+          </BottomSheet>
+        ) : (
+          <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} title="직접 입력">
+            {manualSheet}
+          </Modal>
+        )}
+      </div>
+    </AppShell>
+  );
 }
