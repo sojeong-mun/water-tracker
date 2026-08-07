@@ -1,0 +1,22 @@
+.info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-accent-tint);
+  border: 1px solid var(--color-accent-tint-border);
+  border-radius: var(--radius-input);
+  color: var(--color-accent-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.info-banner__icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.info-banner__text strong {
+  font-weight: 700;
+}

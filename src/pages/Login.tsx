@@ -1,3 +1,27 @@
+import { useNavigate } from 'react-router-dom';
+import { AuthLayout } from '../components/AuthLayout/AuthLayout';
+import { LoginForm } from '../components/LoginForm/LoginForm';
+import { signIn } from '../services/authService';
+import { useAuth } from '../contexts/AuthContext';
+
 export function Login() {
-  return <div>Login</div>;
+  const navigate = useNavigate();
+  const { setUser } = useAuth();
+
+  const handleSubmit = async (email: string, password: string, _keepLoggedIn: boolean) => {
+    // TODO: keepLoggedIn 처리 (세션 지속 설정)
+    try {
+      const profile = await signIn(email, password);
+      setUser(profile);
+      navigate('/', { replace: true });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '로그인에 실패했습니다');
+    }
+  };
+
+  return (
+    <AuthLayout>
+      <LoginForm onSubmit={handleSubmit} onNavigateSignUp={() => navigate('/signup')} />
+    </AuthLayout>
+  );
 }

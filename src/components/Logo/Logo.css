@@ -1,0 +1,27 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.logo--onBrand {
+  color: var(--color-text-on-accent);
+}
+
+.logo--onSurface {
+  color: var(--color-accent);
+}
+
+.logo--sm .logo__text {
+  font-size: 16px;
+}
+
+.logo--md .logo__text {
+  font-size: 22px;
+}
+
+.logo--lg .logo__text {
+  font-size: 28px;
+}

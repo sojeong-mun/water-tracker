@@ -3,6 +3,7 @@ import { Home } from '../pages/Home';
 import { Report } from '../pages/Report';
 import { MyPage } from '../pages/MyPage';
 import { Login } from '../pages/Login';
+import { Signup } from '../pages/Signup';
 import { ProtectedRoute } from './ProtectedRoute';
 
 export function Router() {
@@ -10,6 +11,7 @@ export function Router() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
         <Route
           path="/"
           element={

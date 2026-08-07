@@ -1,0 +1,58 @@
+.auth-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  background: var(--color-canvas);
+}
+
+.auth-layout__card {
+  display: flex;
+  width: 100%;
+  max-width: 860px;
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.auth-layout__brand-mobile {
+  display: none;
+}
+
+.auth-layout__content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) 48px;
+}
+
+@media (max-width: 900px) {
+  .auth-layout {
+    padding: 0;
+    align-items: flex-start;
+  }
+
+  .auth-layout__card {
+    flex-direction: column;
+    max-width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 100vh;
+  }
+
+  .auth-layout__brand-desktop {
+    display: none;
+  }
+
+  .auth-layout__brand-mobile {
+    display: block;
+  }
+
+  .auth-layout__content {
+    padding: var(--space-6) var(--space-5);
+    align-items: flex-start;
+  }
+}

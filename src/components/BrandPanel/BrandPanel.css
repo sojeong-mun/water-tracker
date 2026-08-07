@@ -1,0 +1,54 @@
+.brand-panel {
+  background: var(--gradient-brand);
+  color: var(--color-text-on-accent);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Desktop: 좌측 세로 패널 */
+.brand-panel--side {
+  width: 100%;
+  max-width: 320px;
+  min-height: 100%;
+  padding: var(--space-6) var(--space-6);
+  justify-content: center;
+  gap: var(--space-6);
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+/* Mobile: 상단 헤더 */
+.brand-panel--top {
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  gap: var(--space-4);
+  border-radius: var(--radius-frame-mobile) var(--radius-frame-mobile) 0 0;
+}
+
+.brand-panel__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.brand-panel__headline {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.brand-panel--top .brand-panel__headline {
+  font-size: 20px;
+}
+
+.brand-panel__sub {
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.6;
+}
+
+.brand-panel__features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

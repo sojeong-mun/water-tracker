@@ -1,0 +1,32 @@
+.consent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.consent-row__label {
+  flex: 1;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.consent-row__tag {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.consent-row__tag--required {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.consent-row__view {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.consent-row__view:hover {
+  color: var(--color-accent);
+}

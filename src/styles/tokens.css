@@ -1,0 +1,93 @@
+:root {
+  /* accent */
+  --color-accent: #334EAC;
+  --color-accent-hover: #2B4299;
+  --color-accent-strong: #24446F;
+  --color-accent-soft: #7096D1;
+  --color-accent-tint: #E9F1FF;
+  --color-accent-tint-border: #D0E3FF;
+  --color-accent-pale: #D0E3FF;
+  --color-accent-pale-2: #E3EDFF;
+  --color-accent-ink: #1F3A66;
+  --gradient-brand: linear-gradient(160deg, #334EAC, #5C81C4);
+
+  /* surface */
+  --color-canvas: #EAEAE9;
+  --color-surface: #F5F5F4;
+  --color-card: #FFFFFF;
+  --color-border: #E2E2E1;
+  --color-border-strong: #DEDEDD;
+  --color-border-control: #D9D9D8;
+
+  /* text */
+  --color-text: #222830;
+  --color-text-secondary: #5A6472;
+  --color-text-muted: #6B7583;
+  --color-text-on-accent: #FFFFFF;
+
+  /* status */
+  --color-success: #7FBFA3;
+  --color-success-ink: #3F7A63;
+  --color-warning: #F0B860;
+  --color-danger: #9E5347;
+  --color-danger-tint: #FBF0EC;
+
+  /* radius */
+  --radius-input: 12px;
+  --radius-input-mobile: 13px;
+  --radius-button: 14px;
+  --radius-card: 20px;
+  --radius-frame-mobile: 28px;
+
+  /* shadow */
+  --shadow-input: 0 1px 2px rgba(42, 77, 136, 0.05);
+  --shadow-button: 0 8px 20px rgba(51, 78, 172, 0.28);
+  --shadow-card: 0 10px 34px rgba(42, 77, 136, 0.14);
+  --focus-ring: 0 0 0 3px rgba(51, 78, 172, 0.1);
+
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 22px;
+  --space-6: 32px;
+
+  /* type */
+  --font-sans: 'Noto Sans KR', system-ui, sans-serif;
+
+  /* breakpoint */
+  --bp-md: 900px;
+}
+
+[data-theme='dark'] {
+  --color-canvas: #161a20;
+  --color-surface: #1e242d;
+  --color-card: #232b36;
+  --color-border: #2c3644;
+  --color-border-strong: #3a4556;
+  --color-border-control: #3a4556;
+  --color-text: #e7eaef;
+  --color-text-secondary: #a3acba;
+  --color-text-muted: #8892a2;
+  --color-text-on-accent: #ffffff;
+  --color-accent: #a9c6f5;
+  --color-accent-hover: #91b4e8;
+  --color-accent-strong: #6a9ad4;
+  --color-accent-soft: #5a7dbf;
+  --color-accent-tint: #1e2a3d;
+  --color-accent-tint-border: #2a3a55;
+  --color-accent-pale: #243352;
+  --color-accent-pale-2: #1e2d47;
+  --color-accent-ink: #c4d8f5;
+  --gradient-brand: linear-gradient(160deg, #243a6e, #334eac);
+  --color-success: #6aaa8e;
+  --color-success-ink: #8ecdb2;
+  --color-warning: #d4a24e;
+  --color-danger: #c47268;
+  --color-danger-tint: #3a2520;
+  --shadow-input: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-button: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 10px 34px rgba(0, 0, 0, 0.3);
+  --focus-ring: 0 0 0 3px rgba(169, 198, 245, 0.15);
+}

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { UserProfile } from '../types';
-import { getCurrentUser } from '../services/authService';
+import { supabase } from '../services/supabaseClient';
+import { toProfile } from '../services/mappers';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -15,9 +16,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getCurrentUser()
-      .then(setUser)
-      .finally(() => setLoading(false));
+    // 초기 세션 확인
+    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
+      if (!authUser) {
+        setLoading(false);
+        return;
+      }
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', authUser.id)
+        .single()
+        .then(({ data }) => {
+          if (data) setUser(toProfile(data));
+          setLoading(false);
+        });
+    });
+
+    // auth 상태 변화 구독
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        setUser(null);
+        return;
+      }
+      supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .single()
+        .then(({ data }) => {
+          if (data) setUser(toProfile(data));
+        });
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   return (

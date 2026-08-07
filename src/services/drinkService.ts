@@ -1,36 +1,62 @@
 import type { DrinkLog } from '../types';
+import { supabase } from './supabaseClient';
+import { toDrinkLog } from './mappers';
 
 /** 음료 섭취 기록을 추가한다 */
 export async function addDrinkLog(
-  _userId: string,
-  _categoryId: string,
-  _amountMl: number,
-  _effectiveMl: number,
+  userId: string,
+  categoryId: string,
+  amountMl: number,
+  effectiveMl: number,
 ): Promise<DrinkLog> {
-  // TODO: Supabase insert
-  throw new Error('Not implemented');
+  const { data, error } = await supabase
+    .from('drink_logs')
+    .insert({
+      user_id: userId,
+      category_id: categoryId,
+      amount_ml: amountMl,
+      effective_ml: effectiveMl,
+    })
+    .select()
+    .single();
+  if (error || !data) throw new Error(error?.message ?? '기록 추가 실패');
+
+  return toDrinkLog(data);
 }
 
 /** 특정 날짜의 음료 섭취 기록 목록을 가져온다 */
-export async function getDrinkLogsByDate(
-  _userId: string,
-  _date: string,
-): Promise<DrinkLog[]> {
-  // TODO: Supabase select where logDate = date
-  return [];
+export async function getDrinkLogsByDate(userId: string, date: string): Promise<DrinkLog[]> {
+  const { data, error } = await supabase
+    .from('drink_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('log_date', date)
+    .order('logged_at', { ascending: true });
+  if (error) throw new Error(error.message);
+
+  return (data ?? []).map(toDrinkLog);
 }
 
 /** 음료 섭취 기록을 삭제한다 */
-export async function deleteDrinkLog(_logId: string): Promise<void> {
-  // TODO: Supabase delete
+export async function deleteDrinkLog(logId: string): Promise<void> {
+  const { error } = await supabase.from('drink_logs').delete().eq('id', logId);
+  if (error) throw new Error(error.message);
 }
 
 /** 날짜 범위의 음료 섭취 기록을 가져온다 (리포트용) */
 export async function getDrinkLogsByDateRange(
-  _userId: string,
-  _startDate: string,
-  _endDate: string,
+  userId: string,
+  startDate: string,
+  endDate: string,
 ): Promise<DrinkLog[]> {
-  // TODO: Supabase select where logDate between
-  return [];
+  const { data, error } = await supabase
+    .from('drink_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .gte('log_date', startDate)
+    .lte('log_date', endDate)
+    .order('logged_at', { ascending: true });
+  if (error) throw new Error(error.message);
+
+  return (data ?? []).map(toDrinkLog);
 }
