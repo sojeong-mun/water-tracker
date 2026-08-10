@@ -11,9 +11,14 @@ import { ManualEntrySheet } from '../features/home/ManualEntrySheet/ManualEntryS
 import { EntryList, type EntryData } from '../features/home/EntryList/EntryList';
 import { StatChip } from '../features/home/StatChip/StatChip';
 import { DropletIcon } from '../components/icons/DropletIcon';
+import { useAuth } from '../contexts/AuthContext';
+import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog } from '../services/drinkService';
+import { getStreak } from '../services/badgeService';
+import { getCategoryById } from '../constants/categories';
+import { calcEffectiveMl } from '../utils/calcEffectiveMl';
+import type { DrinkLog } from '../types';
 import './Home.css';
 
-const GOAL = 2000;
 const CUP_UNIT = 200;
 
 function formatTime(date: Date): string {
@@ -47,30 +52,79 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
+function logToEntry(log: DrinkLog): EntryData {
+  const time = new Date(log.loggedAt);
+  return {
+    id: log.id,
+    categoryId: log.categoryId,
+    amount: log.amountMl,
+    time: formatTime(time),
+  };
+}
+
 export function Home() {
+  const { user } = useAuth();
   const [entries, setEntries] = useState<EntryData[]>([]);
   const [showToast, setShowToast] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [streak, setStreak] = useState(0);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
+  const goal = user?.dailyGoalMl ?? 2000;
   const total = entries.reduce((sum, e) => sum + e.amount, 0);
-  const pct = Math.min(100, Math.round((total / GOAL) * 100));
-  const remaining = Math.max(0, GOAL - total);
-  const cupsLeft = Math.ceil(remaining / CUP_UNIT);
+  const pct = Math.min(100, Math.round((total / goal) * 100));
+  const remaining = Math.max(0, goal - total);
 
-  const addEntry = useCallback((categoryId: string, amount: number) => {
-    const entry: EntryData = {
-      id: crypto.randomUUID(),
-      categoryId,
-      amount,
-      time: formatTime(new Date()),
-    };
-    setEntries((prev) => [entry, ...prev]);
-  }, []);
+  const today = new Date().toISOString().slice(0, 10);
 
-  const deleteEntry = useCallback((id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
-  }, []);
+  // 오늘 기록 조회
+  useEffect(() => {
+    if (!user) return;
+    getDrinkLogsByDate(user.userId, today).then((logs) => {
+      setEntries(logs.map(logToEntry));
+    });
+  }, [user, today]);
+
+  // 연속 달성일 조회
+  useEffect(() => {
+    if (!user) return;
+    getStreak(user.userId).then(setStreak);
+  }, [user]);
+
+  const addEntry = useCallback(
+    async (categoryId: string, amount: number) => {
+      if (!user) return;
+      try {
+        const cat = getCategoryById(categoryId);
+        const factor = cat?.factor ?? 1;
+        const effectiveMl = calcEffectiveMl(amount, factor);
+
+        const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl);
+        setEntries((prev) => [logToEntry(log), ...prev]);
+
+        // streak 갱신
+        getStreak(user.userId).then(setStreak);
+      } catch (err) {
+        console.error('기록 추가 실패:', err);
+      }
+    },
+    [user],
+  );
+
+  const deleteEntry = useCallback(
+    async (id: string) => {
+      if (!user) return;
+      try {
+        await deleteDrinkLog(id);
+        setEntries((prev) => prev.filter((e) => e.id !== id));
+        // streak 갱신
+        getStreak(user.userId).then(setStreak);
+      } catch (err) {
+        console.error('기록 삭제 실패:', err);
+      }
+    },
+    [user],
+  );
 
   const handleManualSubmit = useCallback(
     (categoryId: string, amount: number) => {
@@ -110,14 +164,14 @@ export function Home() {
               </button>
             </div>
           ) : isMobile ? (
-            <StatChip label="연속 4일 🔥" />
+            <StatChip label={`연속 ${streak}일 🔥`} />
           ) : null}
         </div>
 
         {/* Gauge Card */}
         <Card>
           <div className={`home__gauge-card ${isMobile ? 'home__gauge-card--mobile' : ''}`}>
-            <CupGauge current={total} goal={GOAL} size={isMobile ? 'lg' : 'sm'} />
+            <CupGauge current={total} goal={goal} size={isMobile ? 'lg' : 'sm'} />
             <div className="home__gauge-info">
               <span className="home__pct">{pct}%</span>
               <p className="home__gauge-desc">
@@ -126,7 +180,7 @@ export function Home() {
               <div className="home__stat-combined">
                 <span className="home__stat-combined-item">
                   <span className="home__stat-combined-label">연속 달성</span>
-                  <span className="home__stat-combined-value">4일</span>
+                  <span className="home__stat-combined-value">{streak}일</span>
                 </span>
                 <span className="home__stat-combined-divider" />
                 <span className="home__stat-combined-item">

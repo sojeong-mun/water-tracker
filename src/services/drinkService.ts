@@ -9,6 +9,10 @@ export async function addDrinkLog(
   amountMl: number,
   effectiveMl: number,
 ): Promise<DrinkLog> {
+  const now = new Date();
+  const logDate = now.toISOString().slice(0, 10);
+  const loggedAt = now.toISOString();
+
   const { data, error } = await supabase
     .from('drink_logs')
     .insert({
@@ -16,6 +20,8 @@ export async function addDrinkLog(
       category_id: categoryId,
       amount_ml: amountMl,
       effective_ml: effectiveMl,
+      logged_at: loggedAt,
+      log_date: logDate,
     })
     .select()
     .single();

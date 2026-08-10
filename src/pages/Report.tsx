@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AppShell } from '../components/AppShell/AppShell';
 import { Card } from '../components/Card/Card';
 import { SectionTitle } from '../components/SectionTitle/SectionTitle';
 import { PeriodToggle } from '../components/PeriodToggle/PeriodToggle';
 import { DateStepper } from '../features/report/DateStepper/DateStepper';
-import { HourlyChart, type HourlyBar } from '../features/report/HourlyChart/HourlyChart';
-import { WeeklyBarChart, type WeeklyData } from '../features/report/WeeklyBarChart/WeeklyBarChart';
-import { CategoryDonut, type CategorySlice } from '../features/report/CategoryDonut/CategoryDonut';
+import { HourlyChart } from '../features/report/HourlyChart/HourlyChart';
+import { WeeklyBarChart } from '../features/report/WeeklyBarChart/WeeklyBarChart';
+import { CategoryDonut } from '../features/report/CategoryDonut/CategoryDonut';
+import { ChartEmptyState } from '../features/report/ChartEmptyState/ChartEmptyState';
+import { useAuth } from '../contexts/AuthContext';
+import { getDrinkLogsByDateRange } from '../services/drinkService';
+import {
+  aggregateByHour,
+  aggregateByWeekday,
+  aggregateByCategory,
+  totalAmount,
+} from '../features/report/utils/aggregate';
+import type { DrinkLog } from '../types';
 import './Report.css';
 
 type Period = 'day' | 'week';
@@ -14,62 +24,6 @@ type Period = 'day' | 'week';
 const PERIOD_OPTIONS = [
   { value: 'day' as const, label: '일간' },
   { value: 'week' as const, label: '주간' },
-];
-
-const GOAL = 2000;
-
-// ── Dummy data (일간) ──
-const DAILY_TOTAL = 1850;
-const DAILY_YESTERDAY = 1530;
-const DAILY_DELTA = DAILY_TOTAL - DAILY_YESTERDAY;
-const DAILY_DELTA_PCT = Math.round((DAILY_DELTA / DAILY_YESTERDAY) * 100);
-const DAILY_GAUGE_PCT = Math.min(100, Math.round((DAILY_TOTAL / GOAL) * 100));
-
-const DAILY_HOURLY: HourlyBar[] = [
-  { hour: 7, amount: 150, color: 'var(--cat-water)' },
-  { hour: 9, amount: 250, color: 'var(--cat-coffee-bar)' },
-  { hour: 11, amount: 200, color: 'var(--cat-water)' },
-  { hour: 13, amount: 400, color: 'var(--cat-water)' },
-  { hour: 15, amount: 220, color: 'var(--cat-tea-bar)' },
-  { hour: 17, amount: 350, color: 'var(--cat-water)' },
-  { hour: 19, amount: 180, color: 'var(--cat-drink-bar)' },
-  { hour: 21, amount: 100, color: 'var(--segment-empty)' },
-];
-
-const DAILY_STATS = { count: 8, avgInterval: '1시간 42분', peakHour: 13 };
-
-const DAILY_CATEGORIES: CategorySlice[] = [
-  { id: 'water', label: '물', amount: 1150, color: 'var(--cat-water)' },
-  { id: 'coffee', label: '커피', amount: 330, color: 'var(--cat-coffee-bar)' },
-  { id: 'tea', label: '차', amount: 220, color: 'var(--cat-tea-bar)' },
-  { id: 'juice', label: '주스', amount: 150, color: 'var(--cat-drink-bar)' },
-];
-
-// ── Dummy data (주간) ──
-const WEEKLY_DATA: WeeklyData[] = [
-  { label: '월', amount: 1300 },
-  { label: '화', amount: 2200 },
-  { label: '수', amount: 1700 },
-  { label: '목', amount: 2600, isToday: true },
-  { label: '금', amount: 2050 },
-  { label: '토', amount: 1050 },
-  { label: '일', amount: 2400 },
-];
-
-const WEEKLY_AMOUNTS = WEEKLY_DATA.map((d) => d.amount);
-const WEEKLY_STATS = {
-  dailyAvg: Math.round(WEEKLY_AMOUNTS.reduce((a, b) => a + b, 0) / 7),
-  goalDays: WEEKLY_AMOUNTS.filter((a) => a >= GOAL).length,
-  totalDays: 7,
-  maxAmount: Math.max(...WEEKLY_AMOUNTS),
-};
-
-const WEEKLY_CATEGORIES: CategorySlice[] = [
-  { id: 'water', label: '물', amount: 5800, color: 'var(--cat-water)' },
-  { id: 'coffee', label: '커피', amount: 1800, color: 'var(--cat-coffee-bar)' },
-  { id: 'tea', label: '차', amount: 1200, color: 'var(--cat-tea-bar)' },
-  { id: 'juice', label: '주스', amount: 800, color: 'var(--cat-drink-bar)' },
-  { id: 'drink', label: '음료', amount: 400, color: 'var(--cat-drink-icon)' },
 ];
 
 function formatDateLabel(d: Date): string {
@@ -106,20 +60,121 @@ function formatWeekLabel(monday: Date): string {
   return `${m1}월 ${d1}일 – ${m2}월 ${d2}일`;
 }
 
+function calcAvgInterval(logs: DrinkLog[]): string {
+  if (logs.length < 2) return '-';
+  const times = logs.map((l) => new Date(l.loggedAt).getTime()).sort((a, b) => a - b);
+  let totalGap = 0;
+  for (let i = 1; i < times.length; i++) totalGap += times[i] - times[i - 1];
+  const avgMs = totalGap / (times.length - 1);
+  const hours = Math.floor(avgMs / 3600000);
+  const mins = Math.round((avgMs % 3600000) / 60000);
+  if (hours === 0) return `${mins}분`;
+  return `${hours}시간 ${mins}분`;
+}
+
+function peakHour(logs: DrinkLog[]): number {
+  const map = new Map<number, number>();
+  for (const log of logs) {
+    const h = new Date(log.loggedAt).getHours();
+    map.set(h, (map.get(h) ?? 0) + log.amountMl);
+  }
+  let maxH = 0;
+  let maxAmt = 0;
+  for (const [h, amt] of map) {
+    if (amt > maxAmt) { maxAmt = amt; maxH = h; }
+  }
+  return maxH;
+}
+
 export function Report() {
+  const { user } = useAuth();
   const [period, setPeriod] = useState<Period>('day');
   const [baseDate, setBaseDate] = useState(() => new Date());
+  const [logs, setLogs] = useState<DrinkLog[]>([]);
+  const [prevDayLogs, setPrevDayLogs] = useState<DrinkLog[]>([]);
 
+  const goal = user?.dailyGoalMl ?? 2000;
   const today = new Date();
   const dateStr = toDateStr(baseDate);
   const monday = getMonday(baseDate);
+  const mondayStr = toDateStr(monday);
   const isToday = toDateStr(today) === dateStr;
-  const isThisWeek = toDateStr(getMonday(today)) === toDateStr(monday);
+  const isThisWeek = toDateStr(getMonday(today)) === mondayStr;
 
   const handlePrev = () => setBaseDate((d) => addDays(d, period === 'day' ? -1 : -7));
   const handleNext = () => setBaseDate((d) => addDays(d, period === 'day' ? 1 : 7));
   const disableNext = period === 'day' ? isToday : isThisWeek;
   const dateLabel = period === 'day' ? formatDateLabel(baseDate) : formatWeekLabel(monday);
+
+  // 데이터 fetch
+  useEffect(() => {
+    if (!user) return;
+    if (period === 'day') {
+      const prevDate = toDateStr(addDays(new Date(dateStr), -1));
+      getDrinkLogsByDateRange(user.userId, prevDate, dateStr).then((allLogs) => {
+        setLogs(allLogs.filter((l) => l.logDate === dateStr));
+        setPrevDayLogs(allLogs.filter((l) => l.logDate === prevDate));
+      }).catch((err) => console.error('리포트 데이터 조회 실패:', err));
+    } else {
+      const weekEnd = toDateStr(addDays(new Date(mondayStr), 6));
+      const prevWeekStart = toDateStr(addDays(new Date(mondayStr), -7));
+      getDrinkLogsByDateRange(user.userId, prevWeekStart, weekEnd).then((allLogs) => {
+        setLogs(allLogs.filter((l) => l.logDate >= mondayStr && l.logDate <= weekEnd));
+        setPrevDayLogs(allLogs.filter((l) => l.logDate >= prevWeekStart && l.logDate < mondayStr));
+      }).catch((err) => console.error('리포트 데이터 조회 실패:', err));
+    }
+  }, [user, period, dateStr, mondayStr]);
+
+  const isEmpty = logs.length === 0;
+
+  // ── 일간 계산 ──
+  const dailyTotal = totalAmount(logs);
+  const prevTotal = totalAmount(prevDayLogs);
+  const dailyDelta = dailyTotal - prevTotal;
+  const dailyDeltaPct = prevTotal > 0 ? Math.round(Math.abs(dailyDelta) / prevTotal * 100) : 0;
+  const dailyGaugePct = Math.min(100, Math.round((dailyTotal / goal) * 100));
+
+  const hourlyData = useMemo(() => aggregateByHour(logs), [logs]);
+  const hourlyStats = useMemo(() => ({
+    count: logs.length,
+    avgInterval: calcAvgInterval(logs),
+    peakHour: peakHour(logs),
+  }), [logs]);
+
+  const dailyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
+  const dailyWaterPct = useMemo(() => {
+    const waterAmt = dailyCatData.find((c) => c.id === 'water')?.amount ?? 0;
+    return dailyTotal > 0 ? Math.round((waterAmt / dailyTotal) * 100) : 0;
+  }, [dailyCatData, dailyTotal]);
+
+  // ── 주간 계산 ──
+  const weeklyData = useMemo(() => aggregateByWeekday(logs, monday), [logs, monday]);
+  const weeklyAmounts = weeklyData.map((d) => d.amount);
+  const weeklyStats = useMemo(() => ({
+    dailyAvg: Math.round(weeklyAmounts.reduce((a, b) => a + b, 0) / 7),
+    goalDays: weeklyAmounts.filter((a) => a >= goal).length,
+    totalDays: 7,
+    maxAmount: Math.max(...weeklyAmounts, 0),
+  }), [weeklyAmounts, goal]);
+
+  const weeklyTotal = totalAmount(logs);
+  const prevWeekTotal = totalAmount(prevDayLogs);
+  const weeklyDelta = weeklyTotal - prevWeekTotal;
+  const weeklyDeltaPct = prevWeekTotal > 0 ? Math.round(Math.abs(weeklyDelta) / prevWeekTotal * 100) : 0;
+
+  // 카페인(커피) 섭취량 비교
+  const coffeeLogs = logs.filter((l) => l.categoryId === 'coffee');
+  const prevCoffeeLogs = prevDayLogs.filter((l) => l.categoryId === 'coffee');
+  const coffeeDelta = totalAmount(coffeeLogs) - totalAmount(prevCoffeeLogs);
+  const coffeeDeltaPct = totalAmount(prevCoffeeLogs) > 0
+    ? Math.round(Math.abs(coffeeDelta) / totalAmount(prevCoffeeLogs) * 100)
+    : 0;
+
+  const weeklyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
+  const weeklyWaterPct = useMemo(() => {
+    const waterAmt = weeklyCatData.find((c) => c.id === 'water')?.amount ?? 0;
+    return weeklyTotal > 0 ? Math.round((waterAmt / weeklyTotal) * 100) : 0;
+  }, [weeklyCatData, weeklyTotal]);
 
   return (
     <AppShell active="report">
@@ -147,26 +202,26 @@ export function Report() {
               <div className="report__daily-summary">
                 <span className="report__daily-label">오늘 총 섭취량</span>
                 <div className="report__daily-amount">
-                  <span className="report__daily-big">{DAILY_TOTAL.toLocaleString()}</span>
-                  <span className="report__daily-goal">/ {GOAL.toLocaleString()} ml</span>
+                  <span className="report__daily-big">{dailyTotal.toLocaleString()}</span>
+                  <span className="report__daily-goal">/ {goal.toLocaleString()} ml</span>
                 </div>
-                {/* Gauge bar */}
                 <div className="report__gauge">
                   <div className="report__gauge-track">
-                    <div
-                      className="report__gauge-fill"
-                      style={{ width: `${DAILY_GAUGE_PCT}%` }}
-                    />
+                    <div className="report__gauge-fill" style={{ width: `${dailyGaugePct}%` }} />
                   </div>
                 </div>
                 <div className="report__daily-bottom">
                   <div className="report__daily-delta">
                     <span>어제 대비</span>
-                    <span className="report__daily-delta-value">+{DAILY_DELTA}</span>
+                    <span className="report__daily-delta-value">
+                      {dailyDelta >= 0 ? '+' : ''}{dailyDelta}
+                    </span>
                     <span>ml</span>
-                    <span className="report__daily-delta-sub">(어제 {DAILY_YESTERDAY.toLocaleString()} ml)</span>
+                    <span className="report__daily-delta-sub">(어제 {prevTotal.toLocaleString()} ml)</span>
                   </div>
-                  <span className="report__daily-pct-badge">▲ {DAILY_DELTA_PCT}%</span>
+                  <span className="report__daily-pct-badge">
+                    {dailyDelta >= 0 ? '▲' : '▼'} {dailyDeltaPct}%
+                  </span>
                 </div>
               </div>
             </Card>
@@ -178,13 +233,26 @@ export function Report() {
                 <span className="report__chart-legend">누적 라인 · 회색 = 어제</span>
               </div>
               <div className="report__chart-area">
-                <HourlyChart data={DAILY_HOURLY} stats={DAILY_STATS} />
+                {isEmpty ? (
+                  <ChartEmptyState />
+                ) : (
+                  <HourlyChart data={hourlyData} stats={hourlyStats} />
+                )}
               </div>
             </Card>
 
             {/* Category donut */}
             <Card>
-              <CategoryDonut title="오늘 카테고리 비중" data={DAILY_CATEGORIES} displayMode="ml" waterPct={62} />
+              {isEmpty ? (
+                <ChartEmptyState message="음료를 기록하면 비율을 볼 수 있어요" />
+              ) : (
+                <CategoryDonut
+                  title="오늘 카테고리 비중"
+                  data={dailyCatData}
+                  displayMode="ml"
+                  waterPct={dailyWaterPct}
+                />
+              )}
             </Card>
           </>
         ) : (
@@ -202,19 +270,27 @@ export function Report() {
             {/* Weekly summary cards */}
             <div className="report__weekly-cards">
               <Card className="report__weekly-card">
-                <span className="report__wc-label">어제 대비</span>
+                <span className="report__wc-label">전주 대비</span>
                 <div className="report__wc-row">
-                  <span className="report__wc-value report__wc-value--positive">+320</span>
+                  <span className={`report__wc-value ${weeklyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
+                    {weeklyDelta >= 0 ? '+' : ''}{weeklyDelta}
+                  </span>
                   <span className="report__wc-unit">ml</span>
-                  <span className="report__wc-badge report__wc-badge--positive">▲ 21%</span>
+                  <span className={`report__wc-badge ${weeklyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
+                    {weeklyDelta >= 0 ? '▲' : '▼'} {weeklyDeltaPct}%
+                  </span>
                 </div>
               </Card>
               <Card className="report__weekly-card">
                 <span className="report__wc-label">카페인 섭취</span>
                 <div className="report__wc-row">
-                  <span className="report__wc-value report__wc-value--negative">−80</span>
+                  <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                    {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                  </span>
                   <span className="report__wc-unit">ml</span>
-                  <span className="report__wc-badge report__wc-badge--negative">▼ 12%</span>
+                  <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                    {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                  </span>
                 </div>
               </Card>
             </div>
@@ -225,17 +301,30 @@ export function Report() {
                 <SectionTitle>주간 섭취량</SectionTitle>
                 <span className="report__chart-legend">
                   <span className="report__chart-legend-dash" />
-                  목표 {GOAL.toLocaleString()} ml
+                  목표 {goal.toLocaleString()} ml
                 </span>
               </div>
               <div className="report__chart-area">
-                <WeeklyBarChart data={WEEKLY_DATA} goal={GOAL} stats={WEEKLY_STATS} />
+                {isEmpty ? (
+                  <ChartEmptyState />
+                ) : (
+                  <WeeklyBarChart data={weeklyData} goal={goal} stats={weeklyStats} />
+                )}
               </div>
             </Card>
 
             {/* Category donut */}
             <Card>
-              <CategoryDonut title="카테고리 비중" data={WEEKLY_CATEGORIES} displayMode="pct" waterPct={58} />
+              {isEmpty ? (
+                <ChartEmptyState message="음료를 기록하면 비율을 볼 수 있어요" />
+              ) : (
+                <CategoryDonut
+                  title="카테고리 비중"
+                  data={weeklyCatData}
+                  displayMode="pct"
+                  waterPct={weeklyWaterPct}
+                />
+              )}
             </Card>
           </>
         )}
