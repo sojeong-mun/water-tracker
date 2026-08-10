@@ -1,0 +1,98 @@
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: var(--color-canvas);
+}
+
+.loading-screen__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 컵 아이콘 */
+.loading-screen__cup {
+  width: 100px;
+  height: 110px;
+  border-radius: 18px;
+  border: 2px solid var(--color-accent-pale);
+  background: linear-gradient(180deg, var(--color-accent-pale-2) 0%, var(--color-accent-tint) 100%);
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 8px 24px rgba(42, 77, 136, 0.1);
+}
+
+.loading-screen__cup-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 55%;
+  background: linear-gradient(180deg, var(--color-accent-pale), var(--color-accent-soft));
+  border-radius: 0 0 16px 16px;
+  animation: fill-pulse 2s ease-in-out infinite;
+}
+
+@keyframes fill-pulse {
+  0%, 100% { height: 45%; opacity: 0.8; }
+  50% { height: 60%; opacity: 1; }
+}
+
+/* 텍스트 */
+.loading-screen__title {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+}
+
+.loading-screen__desc {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* 로딩 점 */
+.loading-screen__dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.loading-screen__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: dot-bounce 1.4s ease-in-out infinite;
+}
+
+.loading-screen__dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading-screen__dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen__cup-fill {
+    animation: none;
+    height: 55%;
+    opacity: 1;
+  }
+
+  .loading-screen__dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
