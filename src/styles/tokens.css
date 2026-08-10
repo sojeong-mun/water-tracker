@@ -39,11 +39,11 @@
   --cat-water-line: #bad6eb;
 
   /* category — coffee */
-  --cat-coffee: #8a6f4e;
-  --cat-coffee-icon: #8a6f4e;
-  --cat-coffee-bar: #c4a484;
-  --cat-coffee-tint: #faf3ea;
-  --cat-coffee-line: #ebddc9;
+  --cat-coffee: #8A6F4E;
+  --cat-coffee-icon: #C4A484;
+  --cat-coffee-bar: #C4A484;
+  --cat-coffee-tint: #FAF3EA;
+  --cat-coffee-line: #EBDDC9;
 
   /* category — tea */
   --cat-tea: #3f7a63;
@@ -53,11 +53,11 @@
   --cat-tea-line: #cfeadd;
 
   /* category — drink */
-  --cat-drink: #4a63a8;
-  --cat-drink-icon: #7096d1;
-  --cat-drink-bar: #7096d1;
-  --cat-drink-tint: #eff3fd;
-  --cat-drink-line: #bad6eb;
+  --cat-drink: #96661B;
+  --cat-drink-icon: #F0B860;
+  --cat-drink-bar: #F0B860;
+  --cat-drink-tint: #FDF4E4;
+  --cat-drink-line: #F3E0BC;
 
   /* gauge */
   --gauge-shell-bg: #e9f1ff;
@@ -165,11 +165,11 @@
   --cat-tea-bar: #9fd4bc;
   --cat-tea-tint: #1e2d28;
   --cat-tea-line: #2a3d35;
-  --cat-drink: #b7c9f2;
-  --cat-drink-icon: #b7c9f2;
-  --cat-drink-bar: #b7c9f2;
-  --cat-drink-tint: #1e2540;
-  --cat-drink-line: #2a3555;
+  --cat-drink: #f0c878;
+  --cat-drink-icon: #f0c878;
+  --cat-drink-bar: #f0c878;
+  --cat-drink-tint: #2a2418;
+  --cat-drink-line: #3d3420;
 
   /* gauge dark */
   --gauge-fill: linear-gradient(180deg, #3a5580, #5a7dbf);

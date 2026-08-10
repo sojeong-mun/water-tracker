@@ -1,0 +1,35 @@
+.edit-sheet__time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-input);
+}
+
+.edit-sheet__time-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.edit-sheet__time-input {
+  display: inline-flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  text-align: right;
+  cursor: pointer;
+  line-height: 1;
+  vertical-align: middle;
+  height: 24px;
+}
+
+.edit-sheet__time-input:focus {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 6px;
+}

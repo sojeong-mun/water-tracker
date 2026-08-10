@@ -20,6 +20,8 @@
 .modal__inner {
   display: flex;
   flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .modal__header {

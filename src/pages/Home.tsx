@@ -8,11 +8,12 @@ import { CupGauge } from '../features/home/CupGauge/CupGauge';
 import { QuickAddGrid } from '../features/home/QuickAddGrid/QuickAddGrid';
 import { ManualEntryButton } from '../features/home/ManualEntryButton/ManualEntryButton';
 import { ManualEntrySheet } from '../features/home/ManualEntrySheet/ManualEntrySheet';
+import { EditEntrySheet } from '../features/home/EditEntrySheet/EditEntrySheet';
 import { EntryList, type EntryData } from '../features/home/EntryList/EntryList';
 import { StatChip } from '../features/home/StatChip/StatChip';
 import { DropletIcon } from '../components/icons/DropletIcon';
 import { useAuth } from '../contexts/AuthContext';
-import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog } from '../services/drinkService';
+import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
 import { getStreak } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
@@ -67,6 +68,7 @@ export function Home() {
   const [entries, setEntries] = useState<EntryData[]>([]);
   const [showToast, setShowToast] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<EntryData | null>(null);
   const [streak, setStreak] = useState(0);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
@@ -126,6 +128,48 @@ export function Home() {
     [user],
   );
 
+  const handleEdit = useCallback(
+    (id: string) => {
+      const entry = entries.find((e) => e.id === id);
+      if (entry) setEditingEntry(entry);
+    },
+    [entries],
+  );
+
+  const handleEditSubmit = useCallback(
+    async (entryId: string, categoryId: string, amount: number, time: string) => {
+      if (!user) return;
+      try {
+        const cat = getCategoryById(categoryId);
+        const factor = cat?.factor ?? 1;
+        const effectiveMl = calcEffectiveMl(amount, factor);
+
+        // time(HH:mm)을 오늘 날짜 기준 ISO 문자열로 변환
+        const loggedAt = new Date(`${today}T${time}:00`).toISOString();
+
+        const updated = await updateDrinkLog(user.userId, entryId, {
+          categoryId,
+          amountMl: amount,
+          effectiveMl,
+          loggedAt,
+        });
+
+        // DELETE+INSERT로 ID가 바뀌므로 기존 entryId를 새 레코드로 교체
+        const newEntry = logToEntry(updated);
+        setEntries((prev) =>
+          prev.map((e) => (e.id === entryId ? newEntry : e)),
+        );
+        setEditingEntry(null);
+
+        // streak 갱신
+        getStreak(user.userId).then(setStreak);
+      } catch (err) {
+        console.error('기록 수정 실패:', err);
+      }
+    },
+    [user, today],
+  );
+
   const handleManualSubmit = useCallback(
     (categoryId: string, amount: number) => {
       addEntry(categoryId, amount);
@@ -135,6 +179,16 @@ export function Home() {
   );
 
   const manualSheet = <ManualEntrySheet onSubmit={handleManualSubmit} />;
+  const editSheet = editingEntry ? (
+    <EditEntrySheet
+      entryId={editingEntry.id}
+      initialCategoryId={editingEntry.categoryId}
+      initialAmount={editingEntry.amount}
+      initialTime={editingEntry.time}
+      onSubmit={handleEditSubmit}
+    />
+  ) : null;
+
   const now = new Date();
 
   return (
@@ -203,7 +257,7 @@ export function Home() {
         {entries.length > 0 && (
           <div className="home__entry-section">
             <SectionTitle trailing={<span>{entries.length}건</span>}>오늘 기록</SectionTitle>
-            <EntryList entries={entries} onEdit={() => {}} onDelete={deleteEntry} />
+            <EntryList entries={entries} onEdit={handleEdit} onDelete={deleteEntry} />
           </div>
         )}
 
@@ -215,6 +269,17 @@ export function Home() {
         ) : (
           <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} title="직접 입력">
             {manualSheet}
+          </Modal>
+        )}
+
+        {/* Edit Entry: Modal (desktop) / BottomSheet (mobile) */}
+        {isMobile ? (
+          <BottomSheet open={!!editingEntry} onClose={() => setEditingEntry(null)} title="기록 수정">
+            {editSheet}
+          </BottomSheet>
+        ) : (
+          <Modal open={!!editingEntry} onClose={() => setEditingEntry(null)} title="기록 수정">
+            {editSheet}
           </Modal>
         )}
       </div>

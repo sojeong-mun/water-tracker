@@ -17,6 +17,8 @@
 .bottom-sheet__inner {
   display: flex;
   flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .bottom-sheet__grabber {
