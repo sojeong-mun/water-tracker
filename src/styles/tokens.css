@@ -110,6 +110,15 @@
   /* type */
   --font-sans: 'Noto Sans KR', system-ui, sans-serif;
 
+  /* warning banner */
+  --color-warning-tint: #fef9ee;
+  --color-warning-tint-border: #f5e6c4;
+  --color-warning-ink: #7a5c1e;
+
+  /* badge locked */
+  --color-neutral-tint: #f0f0ef;
+  --color-neutral-tint-border: #d9d9d8;
+
   /* breakpoint */
   --bp-md: 900px;
 }
@@ -189,4 +198,13 @@
   --color-delta-positive-bg: #1e2d28;
   --color-delta-negative: #c47268;
   --color-delta-negative-bg: #3a2520;
+
+  /* warning banner dark */
+  --color-warning-tint: #2a2518;
+  --color-warning-tint-border: #3d3520;
+  --color-warning-ink: #d4a24e;
+
+  /* badge locked dark */
+  --color-neutral-tint: #2a2f38;
+  --color-neutral-tint-border: #3a4556;
 }

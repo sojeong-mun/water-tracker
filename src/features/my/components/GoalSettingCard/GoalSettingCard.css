@@ -1,0 +1,92 @@
+.goal-card__value-block {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius-input);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.goal-card__display {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.goal-card__amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--color-accent);
+  letter-spacing: -0.02em;
+}
+
+.goal-card__unit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.goal-card__basis {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* Manual mode */
+.goal-card__manual {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.goal-card__manual .text-field {
+  flex: 1;
+}
+
+/* Hide label in manual mode since we use aria-label */
+.goal-card__manual .text-field__label {
+  display: none;
+}
+
+.goal-card__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-card);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s;
+}
+
+.goal-card__stepper:hover {
+  background: var(--color-surface);
+}
+
+.goal-card__stepper:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 900px) {
+  .goal-card__amount {
+    font-size: 24px;
+  }
+
+  .goal-card__stepper {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+}

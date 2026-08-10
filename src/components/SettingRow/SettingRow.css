@@ -1,0 +1,50 @@
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 0;
+  border: none;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  min-height: 44px;
+}
+
+.setting-row--last {
+  border-bottom: none;
+}
+
+.setting-row__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.setting-row__right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.setting-row__value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.setting-row__chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  line-height: 1;
+}
+
+.setting-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 8px;
+}

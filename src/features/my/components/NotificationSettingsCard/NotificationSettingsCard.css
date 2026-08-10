@@ -1,0 +1,79 @@
+.noti-card__boxes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.noti-card__boxes--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.noti-card__box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  min-height: 44px;
+  transition: background-color 0.15s;
+}
+
+.noti-card__box:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.noti-card__box:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.noti-card__box:disabled {
+  cursor: not-allowed;
+}
+
+.noti-card__box-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.noti-card__box-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+
+.noti-card__banner {
+  margin-top: var(--space-3);
+}
+
+/* warning 톤 오버라이드 */
+.noti-card__banner .info-banner {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-tint-border);
+  color: var(--color-warning-ink);
+}
+
+.noti-card__banner .info-banner__icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-warning-ink);
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .noti-card__boxes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .noti-card__box-value {
+    font-size: 18px;
+  }
+}

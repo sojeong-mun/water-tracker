@@ -1,0 +1,80 @@
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 22px;
+  background: var(--gradient-brand);
+  border-radius: var(--radius-card);
+  color: var(--color-text-on-accent);
+  box-shadow: var(--shadow-panel);
+}
+
+.profile-hero__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.profile-hero__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-hero__label {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.profile-hero__title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.profile-hero__badge-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.profile-hero__badge-label {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.profile-hero__badge-value {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .profile-hero {
+    padding: 18px;
+    gap: var(--space-3);
+  }
+
+  .profile-hero__avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .profile-hero__title {
+    font-size: 16px;
+  }
+
+  .profile-hero__badge-value {
+    font-size: 15px;
+  }
+}

@@ -1,0 +1,40 @@
+.account-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.account-actions__btn {
+  width: 100%;
+}
+
+.account-actions__danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 12px var(--space-5);
+  border-radius: var(--radius-button);
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  border: 2px dashed var(--color-accent-soft);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.account-actions__danger-btn:hover {
+  opacity: 0.85;
+}
+
+.account-actions__danger-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 900px) {
+  .account-actions__danger-btn {
+    padding: 14px var(--space-5);
+  }
+}

@@ -1,0 +1,83 @@
+.mypage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.mypage__title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.mypage__badge-grid {
+  margin-top: var(--space-4);
+}
+
+/* Edit sheet */
+.mypage-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mypage-sheet__badge-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.mypage-sheet__text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.mypage-sheet__sub {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Interval selector */
+.mypage-sheet__interval-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.mypage-sheet__interval-btn {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s;
+  min-height: 44px;
+}
+
+.mypage-sheet__interval-btn--active {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.mypage-sheet__interval-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .mypage {
+    gap: 14px;
+    padding-bottom: 20px;
+  }
+
+  .mypage__title {
+    font-size: 19px;
+  }
+}

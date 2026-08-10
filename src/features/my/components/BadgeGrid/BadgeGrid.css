@@ -1,0 +1,111 @@
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-3);
+}
+
+.badge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s;
+}
+
+.badge-item--earned:hover {
+  transform: scale(1.05);
+}
+
+.badge-item--locked {
+  cursor: default;
+}
+
+.badge-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 12px;
+}
+
+/* 원형 아이콘 컨테이너 */
+.badge-item__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+/* 획득 원 */
+.badge-item--earned .badge-item__circle {
+  background: var(--badge-tint);
+  border: 2px solid var(--badge-border);
+}
+
+/* 미획득 원 */
+.badge-item--locked .badge-item__circle {
+  background: var(--color-neutral-tint);
+  border: 2px dashed var(--color-neutral-tint-border);
+}
+
+/* 아이콘 */
+.badge-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.badge-item--locked .badge-item__icon {
+  color: var(--color-text-muted);
+}
+
+/* 라벨 (원 바깥 하단) */
+.badge-item__label {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.badge-item--earned .badge-item__label {
+  color: var(--badge-ink);
+}
+
+.badge-item--locked .badge-item__label {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .badge-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-2);
+  }
+
+  .badge-item__circle {
+    width: 60px;
+    height: 60px;
+  }
+
+  .badge-item__icon {
+    font-size: 24px;
+  }
+
+  .badge-item__label {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-item {
+    transition: none;
+  }
+}
