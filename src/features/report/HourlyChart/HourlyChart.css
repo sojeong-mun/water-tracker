@@ -1,0 +1,94 @@
+.hourly-chart {
+  width: 100%;
+}
+
+.hourly-chart__bars {
+  /* height: 160px; */
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hourly-chart__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hourly-chart__bar-track {
+  width: 100%;
+  max-width: 48px;
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  margin: 0 auto;
+}
+
+.hourly-chart__bar-fill {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 4px 4px 1px 1px;
+  transition: height 0.3s ease;
+}
+
+.hourly-chart__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* ── Bottom stats ── */
+.hourly-chart__stats {
+  margin-top: 16px;
+  padding-top: 16px;
+  display: flex;
+  border-top: 1px solid var(--color-border);
+}
+
+.hourly-chart__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.hourly-chart__stat:not(:first-child) {
+  padding-left: 16px;
+  border-left: 1px solid var(--color-border);
+}
+
+.hourly-chart__stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.hourly-chart__stat-value {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.hourly-chart__stat-value--accent {
+  color: var(--color-accent);
+}
+
+@media (max-width: 900px) {
+  .hourly-chart__bars {
+    /* height: 100px; */
+    gap: 5px;
+  }
+
+  .hourly-chart__bar-track {
+    max-width: 34px;
+    height: 100px;
+  }
+
+  .hourly-chart__stat-value {
+    font-size: 19px;
+  }
+}

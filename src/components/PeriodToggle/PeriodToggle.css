@@ -1,0 +1,24 @@
+.period-toggle {
+  display: inline-flex;
+  padding: 4px;
+  background: var(--color-border);
+  border-radius: 50px;
+}
+
+.period-toggle__btn {
+  padding: 7px 20px;
+  border: none;
+  border-radius: 50px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.period-toggle__btn--active {
+  background: var(--color-card);
+  color: var(--color-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
