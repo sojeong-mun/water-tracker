@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CATEGORIES } from '../../../constants/categories';
 import { QuickAddButton } from '../QuickAddButton/QuickAddButton';
 import './QuickAddGrid.css';
@@ -15,6 +16,8 @@ const quickItems = [
 ];
 
 export function QuickAddGrid({ onAdd }: QuickAddGridProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+
   return (
     <div className="quick-add-grid">
       {quickItems.map((item, i) => {
@@ -24,12 +27,15 @@ export function QuickAddGrid({ onAdd }: QuickAddGridProps) {
             key={`${item.categoryId}-${item.amount}-${i}`}
             Icon={cat.Icon}
             label={item.label}
-            variant={i === 0 ? 'solid' : 'tint'}
+            variant={i === activeIndex ? 'solid' : 'tint'}
             colorVar={cat.colorVar}
             tintVar={cat.tintVar}
             iconVar={cat.iconVar}
             lineVar={cat.lineVar}
-            onClick={() => onAdd(item.categoryId, item.amount)}
+            onClick={() => {
+              setActiveIndex(i);
+              onAdd(item.categoryId, item.amount);
+            }}
             ariaLabel={`${cat.label} ${item.amount}ml 기록`}
           />
         );

@@ -19,7 +19,7 @@ export function SidebarNav({ active }: SidebarNavProps) {
         <span className="sidebar-nav__logo-chip">
           <DropletIcon size={15} />
         </span>
-        <span className="sidebar-nav__logo-text">하루한잔</span>
+        <span className="sidebar-nav__logo-text">마셔야지</span>
       </div>
       <div className="sidebar-nav__menu">
         <NavItem icon={<HomeIcon size={17} />} label="홈" active={active === 'home'} onClick={() => navigate('/')} />

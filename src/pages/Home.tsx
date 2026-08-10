@@ -123,15 +123,16 @@ export function Home() {
               <p className="home__gauge-desc">
                 목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
               </p>
-              <div className="home__stat-cards">
-                <div className="home__stat-card">
-                  <span className="home__stat-card-label">연속 달성</span>
-                  <span className="home__stat-card-value">4일</span>
-                </div>
-                <div className="home__stat-card">
-                  <span className="home__stat-card-label">오늘 기록</span>
-                  <span className="home__stat-card-value">{entries.length}회</span>
-                </div>
+              <div className="home__stat-combined">
+                <span className="home__stat-combined-item">
+                  <span className="home__stat-combined-label">연속 달성</span>
+                  <span className="home__stat-combined-value">4일</span>
+                </span>
+                <span className="home__stat-combined-divider" />
+                <span className="home__stat-combined-item">
+                  <span className="home__stat-combined-label">오늘 기록</span>
+                  <span className="home__stat-combined-value">{entries.length}회</span>
+                </span>
               </div>
             </div>
           </div>

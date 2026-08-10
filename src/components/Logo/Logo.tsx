@@ -12,7 +12,7 @@ export function Logo({ variant = 'onSurface', size = 'md' }: LogoProps) {
   return (
     <div className={`logo logo--${variant} logo--${size}`}>
       <DropletIcon size={sizeMap[size]} />
-      <span className="logo__text">하루한잔</span>
+      <span className="logo__text">마셔야지</span>
     </div>
   );
 }
