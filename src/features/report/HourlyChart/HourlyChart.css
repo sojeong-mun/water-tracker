@@ -89,6 +89,7 @@
   }
 
   .hourly-chart__stat-value {
-    font-size: 19px;
+    font-size: 18px;
+    letter-spacing: -0.1em;
   }
 }

@@ -1,6 +1,7 @@
 import type { Badge } from '../types';
 import { supabase } from './supabaseClient';
 import { toBadge } from './mappers';
+import { toLocalDateStr } from '../utils/toLocalDateStr';
 
 /** 사용자의 배지 목록을 가져온다 */
 export async function getBadges(userId: string): Promise<Badge[]> {
@@ -12,6 +13,15 @@ export async function getBadges(userId: string): Promise<Badge[]> {
   if (error) throw new Error(error.message);
 
   return (data ?? []).map(toBadge);
+}
+
+/** 'YYYY-MM-DD' 문자열의 날짜 차이(일)를 반환한다 */
+function diffDays(a: string, b: string): number {
+  const [ay, am, ad] = a.split('-').map(Number);
+  const [by, bm, bd] = b.split('-').map(Number);
+  const da = new Date(ay, am - 1, ad);
+  const db = new Date(by, bm - 1, bd);
+  return Math.round((da.getTime() - db.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 /** 연속 달성일(streak)을 조회한다 */
@@ -43,12 +53,16 @@ export async function getStreak(userId: string): Promise<number> {
 
   if (achievedDates.length === 0) return 0;
 
+  const today = toLocalDateStr();
+  const lastAchieved = achievedDates[achievedDates.length - 1];
+  const gap = diffDays(today, lastAchieved);
+
+  // 마지막 달성일이 오늘도 어제도 아니면 연속 끊김
+  if (gap > 1) return 0;
+
   let streak = 1;
   for (let i = achievedDates.length - 1; i > 0; i--) {
-    const curr = new Date(achievedDates[i]);
-    const prev = new Date(achievedDates[i - 1]);
-    const diff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
-    if (diff === 1) streak++;
+    if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
     else break;
   }
   return streak;
@@ -97,18 +111,20 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
   // 연속 달성일 계산
   let streak = 0;
   if (achievedDates.length > 0) {
-    streak = 1;
-    for (let i = achievedDates.length - 1; i > 0; i--) {
-      const curr = new Date(achievedDates[i]);
-      const prev = new Date(achievedDates[i - 1]);
-      const diff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
-      if (diff === 1) streak++;
-      else break;
+    const today = toLocalDateStr();
+    const lastAchieved = achievedDates[achievedDates.length - 1];
+    const gap = diffDays(today, lastAchieved);
+    if (gap <= 1) {
+      streak = 1;
+      for (let i = achievedDates.length - 1; i > 0; i--) {
+        if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
+        else break;
+      }
     }
   }
 
   // 오늘 목표 달성 여부
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toLocalDateStr();
   const todayTotal = dailyTotals.get(today) ?? 0;
   const dailyGoalAchieved = todayTotal >= goalMl;
 

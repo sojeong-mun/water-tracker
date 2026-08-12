@@ -10,7 +10,9 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
   width: 100%;
   text-align: left;
 }
@@ -19,7 +21,7 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2) 0;
-  font-size: 10.5px;
+  font-size: 12px;
   text-align: center;
   justify-content: center;
   min-height: 44px;
@@ -36,11 +38,11 @@
 }
 
 .nav-item--column:not(.nav-item--active) .nav-item__icon {
-  color: #D9D9D8;
+  color: #d9d9d8;
 }
 
 .nav-item:not(.nav-item--column):not(.nav-item--active) .nav-item__icon {
-  color: #8A93A0;
+  color: #8a93a0;
 }
 
 .nav-item:hover:not(.nav-item--active) {

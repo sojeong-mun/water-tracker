@@ -58,7 +58,7 @@
 .cat-donut__legend {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cat-donut__legend-item {
@@ -103,15 +103,6 @@
   }
 
   .cat-donut__center-pct {
-    font-size: 19px;
-  }
-
-  .cat-donut__title {
-    font-size: 14px;
-  }
-
-  .cat-donut__legend-label,
-  .cat-donut__legend-value {
-    font-size: 13px;
+    font-size: 16px;
   }
 }

@@ -17,6 +17,7 @@ import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from 
 import { getStreak } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
+import { toLocalDateStr } from '../utils/toLocalDateStr';
 import type { DrinkLog } from '../types';
 import './Home.css';
 
@@ -77,7 +78,7 @@ export function Home() {
   const pct = Math.min(100, Math.round((total / goal) * 100));
   const remaining = Math.max(0, goal - total);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toLocalDateStr();
 
   // 오늘 기록 조회
   useEffect(() => {

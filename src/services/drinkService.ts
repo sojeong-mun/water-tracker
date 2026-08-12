@@ -1,6 +1,7 @@
 import type { DrinkLog } from '../types';
 import { supabase } from './supabaseClient';
 import { toDrinkLog } from './mappers';
+import { toLocalDateStr } from '../utils/toLocalDateStr';
 
 /** 음료 섭취 기록을 추가한다 */
 export async function addDrinkLog(
@@ -10,7 +11,7 @@ export async function addDrinkLog(
   effectiveMl: number,
 ): Promise<DrinkLog> {
   const now = new Date();
-  const logDate = now.toISOString().slice(0, 10);
+  const logDate = toLocalDateStr(now);
   const loggedAt = now.toISOString();
 
   const { data, error } = await supabase

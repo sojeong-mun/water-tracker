@@ -19,6 +19,17 @@ import {
 import type { DrinkLog } from '../types';
 import './Report.css';
 
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const handler = (e: MediaQueryListEvent) => setMatches(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, [query]);
+  return matches;
+}
+
 type Period = 'day' | 'week';
 
 const PERIOD_OPTIONS = [
@@ -40,7 +51,10 @@ function addDays(d: Date, n: number): Date {
 }
 
 function toDateStr(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function getMonday(d: Date): Date {
@@ -92,6 +106,7 @@ export function Report() {
   const [baseDate, setBaseDate] = useState(() => new Date());
   const [logs, setLogs] = useState<DrinkLog[]>([]);
   const [prevDayLogs, setPrevDayLogs] = useState<DrinkLog[]>([]);
+  const isMobile = useMediaQuery('(max-width: 900px)');
 
   const goal = user?.dailyGoalMl ?? 2000;
   const today = new Date();
@@ -268,32 +283,63 @@ export function Report() {
             </Card>
 
             {/* Weekly summary cards */}
-            <div className="report__weekly-cards">
-              <Card className="report__weekly-card">
-                <span className="report__wc-label">전주 대비</span>
-                <div className="report__wc-row">
-                  <span className={`report__wc-value ${weeklyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
-                    {weeklyDelta >= 0 ? '+' : ''}{weeklyDelta}
-                  </span>
-                  <span className="report__wc-unit">ml</span>
-                  <span className={`report__wc-badge ${weeklyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
-                    {weeklyDelta >= 0 ? '▲' : '▼'} {weeklyDeltaPct}%
-                  </span>
+            {isMobile ? (
+              <Card>
+                <div className="report__weekly-cards">
+                  <div className="report__weekly-card">
+                    <span className="report__wc-label">전주 대비</span>
+                    <div className="report__wc-row">
+                      <span className={`report__wc-value ${weeklyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
+                        {weeklyDelta >= 0 ? '+' : ''}{weeklyDelta}
+                      </span>
+                      <span className="report__wc-unit">ml</span>
+                      <span className={`report__wc-badge ${weeklyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
+                        {weeklyDelta >= 0 ? '▲' : '▼'} {weeklyDeltaPct}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="report__weekly-card">
+                    <span className="report__wc-label">카페인 섭취</span>
+                    <div className="report__wc-row">
+                      <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                        {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                      </span>
+                      <span className="report__wc-unit">ml</span>
+                      <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                        {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </Card>
-              <Card className="report__weekly-card">
-                <span className="report__wc-label">카페인 섭취</span>
-                <div className="report__wc-row">
-                  <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
-                    {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
-                  </span>
-                  <span className="report__wc-unit">ml</span>
-                  <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                    {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
-                  </span>
-                </div>
-              </Card>
-            </div>
+            ) : (
+              <div className="report__weekly-cards">
+                <Card className="report__weekly-card">
+                  <span className="report__wc-label">전주 대비</span>
+                  <div className="report__wc-row">
+                    <span className={`report__wc-value ${weeklyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
+                      {weeklyDelta >= 0 ? '+' : ''}{weeklyDelta}
+                    </span>
+                    <span className="report__wc-unit">ml</span>
+                    <span className={`report__wc-badge ${weeklyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
+                      {weeklyDelta >= 0 ? '▲' : '▼'} {weeklyDeltaPct}%
+                    </span>
+                  </div>
+                </Card>
+                <Card className="report__weekly-card">
+                  <span className="report__wc-label">카페인 섭취</span>
+                  <div className="report__wc-row">
+                    <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                      {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                    </span>
+                    <span className="report__wc-unit">ml</span>
+                    <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                      {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                    </span>
+                  </div>
+                </Card>
+              </div>
+            )}
 
             {/* Weekly bar chart */}
             <Card>

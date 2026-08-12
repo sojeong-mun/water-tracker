@@ -60,7 +60,7 @@
 }
 
 .report__daily-label {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--color-text-secondary);
   margin-bottom: 8px;
@@ -89,7 +89,7 @@
 
 /* ── Gauge bar ── */
 .report__gauge {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .report__gauge-track {
@@ -112,7 +112,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-border);
 }
 
@@ -123,6 +123,7 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-secondary);
+  line-height: 0;
 }
 
 .report__daily-delta-value {
@@ -160,6 +161,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .report__wc-label {
@@ -171,6 +173,7 @@
 .report__wc-row {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 5px;
 }
 
@@ -179,6 +182,7 @@
   font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .report__wc-value--positive {
@@ -225,7 +229,7 @@
   }
 
   .report__daily-big {
-    font-size: 34px;
+    font-size: 32px;
   }
 
   .report__daily-goal {
@@ -233,10 +237,32 @@
   }
 
   .report__wc-value {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .report__daily-delta-value {
     font-size: 16px;
+  }
+
+  /* 주간 카드: 1열로 합침 */
+  .report__weekly-cards {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .report__weekly-card {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .report__weekly-card:first-child {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .report__weekly-card:last-child {
+    padding-top: 14px;
   }
 }

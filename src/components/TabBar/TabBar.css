@@ -3,6 +3,6 @@
   justify-content: space-around;
   background: var(--color-card);
   border-top: 1px solid var(--color-border);
-  padding: 9px 8px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px;
   z-index: 100;
 }
