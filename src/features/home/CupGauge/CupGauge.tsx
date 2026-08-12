@@ -10,7 +10,6 @@ export function CupGauge({ current, goal, size = 'sm' }: CupGaugeProps) {
   const pct = Math.min(100, Math.max(0, (current / goal) * 100));
   const w = size === 'sm' ? 130 : 154;
   const h = size === 'sm' ? 162 : 194;
-  const goalLineTop = `${100 - pct}%`;
 
   return (
     <div

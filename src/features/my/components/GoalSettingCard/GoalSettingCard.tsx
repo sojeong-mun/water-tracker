@@ -3,7 +3,6 @@ import { Card } from '../../../../components/Card/Card';
 import { SectionTitle } from '../../../../components/SectionTitle/SectionTitle';
 import { PeriodToggle } from '../../../../components/PeriodToggle/PeriodToggle';
 import { TextField } from '../../../../components/TextField/TextField';
-import { calcDailyGoal } from '../../../../services/profileService';
 import './GoalSettingCard.css';
 
 interface GoalSettingCardProps {
