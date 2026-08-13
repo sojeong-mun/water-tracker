@@ -19,10 +19,22 @@ interface WeeklyBarChartProps {
 
 export function WeeklyBarChart({ data, goal, stats }: WeeklyBarChartProps) {
   const maxVal = Math.max(...data.map((d) => d.amount), goal, 1);
-  const goalPct = (goal / maxVal) * 100 - 2;
+  const goalPct = (goal / maxVal) * 100;
 
   return (
     <div className="weekly-bar">
+      {/* Bar tracks area (goal line is relative to this) */}
+      {/* Amount labels (above bars) */}
+      <div className="weekly-bar__amounts">
+        {data.map((d) => {
+          const reached = d.amount >= goal;
+          return (
+            <span key={d.label} className={`weekly-bar__amount ${reached ? 'weekly-bar__amount--reached' : ''}`}>
+              {d.amount > 0 ? d.amount.toLocaleString() : ''}
+            </span>
+          );
+        })}
+      </div>
       {/* Bar tracks area (goal line is relative to this) */}
       <div className="weekly-bar__track-area">
         <div className="weekly-bar__goal-line" style={{ bottom: `${goalPct}%` }}>
@@ -34,9 +46,6 @@ export function WeeklyBarChart({ data, goal, stats }: WeeklyBarChartProps) {
             const reached = d.amount >= goal;
             return (
               <div key={d.label} className="weekly-bar__col">
-                <span className={`weekly-bar__amount ${reached ? 'weekly-bar__amount--reached' : ''}`}>
-                  {d.amount > 0 ? d.amount.toLocaleString() : ''}
-                </span>
                 <div
                   className={`weekly-bar__fill ${reached ? 'weekly-bar__fill--reached' : ''}`}
                   style={{ height: `${heightPct}%` }}
