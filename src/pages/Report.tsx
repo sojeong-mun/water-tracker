@@ -167,9 +167,6 @@ export function Report() {
   const dailyCaffeine = calcTotalCaffeine(logs);
   const prevDayCaffeine = calcTotalCaffeine(prevDayLogs);
   const dailyCaffeineDelta = dailyCaffeine - prevDayCaffeine;
-  const dailyCaffeineDeltaPct = prevDayCaffeine > 0
-    ? Math.round(Math.abs(dailyCaffeineDelta) / prevDayCaffeine * 100)
-    : 0;
 
   const dailyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
   const dailyWaterPct = useMemo(() => {
@@ -195,9 +192,6 @@ export function Report() {
   const weeklyCaffeine = calcTotalCaffeine(logs);
   const prevWeekCaffeine = calcTotalCaffeine(prevDayLogs);
   const caffeineDelta = weeklyCaffeine - prevWeekCaffeine;
-  const caffeineDeltaPct = prevWeekCaffeine > 0
-    ? Math.round(Math.abs(caffeineDelta) / prevWeekCaffeine * 100)
-    : 0;
 
   const weeklyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
   const weeklyWaterPct = useMemo(() => {
@@ -266,7 +260,7 @@ export function Report() {
                       </span>
                       <span className="report__wc-unit">mg</span>
                       <span className={`report__wc-badge ${dailyCaffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                        {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {dailyCaffeineDeltaPct}%
+                        {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {Math.abs(dailyCaffeineDelta)}mg
                       </span>
                     </div>
                   </div>
@@ -294,7 +288,7 @@ export function Report() {
                     </span>
                     <span className="report__wc-unit">mg</span>
                     <span className={`report__wc-badge ${dailyCaffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                      {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {dailyCaffeine}mg
+                      {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {Math.abs(dailyCaffeineDelta)}mg
                     </span>
                   </div>
                 </Card>
@@ -366,7 +360,7 @@ export function Report() {
                       </span>
                       <span className="report__wc-unit">mg</span>
                       <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                        {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
+                        {caffeineDelta <= 0 ? '▼' : '▲'} {Math.abs(caffeineDelta)}mg
                       </span>
                     </div>
                   </div>
@@ -394,7 +388,7 @@ export function Report() {
                     </span>
                     <span className="report__wc-unit">mg</span>
                     <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                      {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
+                      {caffeineDelta <= 0 ? '▼' : '▲'} {Math.abs(caffeineDelta)}mg
                     </span>
                   </div>
                 </Card>
