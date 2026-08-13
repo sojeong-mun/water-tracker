@@ -1,0 +1,150 @@
+.goal-modal {
+  border: none;
+  border-radius: var(--radius-card);
+  padding: 0;
+  max-width: 400px;
+  width: calc(100% - var(--space-6) * 2);
+  box-shadow: var(--shadow-card);
+  background: var(--color-card);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  margin: 0;
+}
+
+.goal-modal::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.goal-modal__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px 24px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Gauge wrapper with check badge */
+.goal-modal__gauge-wrap {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.goal-modal__check-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(51, 78, 172, 0.3);
+  z-index: 4;
+}
+
+/* Title area */
+.goal-modal__subtitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+}
+
+.goal-modal__title {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--color-text);
+  margin: 0 0 8px;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+/* Streak message */
+.goal-modal__message {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.goal-modal__message p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+/* Stats row */
+.goal-modal__stats {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.goal-modal__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  background: var(--color-surface);
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+}
+
+.goal-modal__stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.goal-modal__stat-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+/* Buttons */
+.goal-modal__actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.goal-modal__btn {
+  flex: 1;
+  padding: 14px 0;
+  border-radius: var(--radius-button);
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.goal-modal__btn--outline {
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.goal-modal__btn--outline:hover {
+  background: var(--color-surface);
+}
+
+.goal-modal__btn--primary {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  box-shadow: var(--shadow-button);
+}
+
+.goal-modal__btn--primary:hover {
+  background: var(--color-accent-hover);
+}

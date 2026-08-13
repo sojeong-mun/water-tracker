@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell/AppShell';
 import { Card } from '../components/Card/Card';
 import { SectionTitle } from '../components/SectionTitle/SectionTitle';
@@ -11,6 +12,8 @@ import { ManualEntrySheet } from '../features/home/ManualEntrySheet/ManualEntryS
 import { EditEntrySheet } from '../features/home/EditEntrySheet/EditEntrySheet';
 import { EntryList, type EntryData } from '../features/home/EntryList/EntryList';
 import { StatChip } from '../features/home/StatChip/StatChip';
+import { GoalCompleteModal } from '../features/home/GoalCompleteModal/GoalCompleteModal';
+import { DrinkDetailSheet } from '../features/home/DrinkDetailSheet/DrinkDetailSheet';
 import { DropletIcon } from '../components/icons/DropletIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
@@ -66,17 +69,27 @@ function logToEntry(log: DrinkLog): EntryData {
 
 export function Home() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [entries, setEntries] = useState<EntryData[]>([]);
   const [showToast, setShowToast] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<EntryData | null>(null);
   const [streak, setStreak] = useState(0);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
+  const goalShownRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
   const goal = user?.dailyGoalMl ?? 2000;
   const total = entries.reduce((sum, e) => sum + e.amount, 0);
   const pct = Math.min(100, Math.round((total / goal) * 100));
   const remaining = Math.max(0, goal - total);
+
+  // 순수 물 비율 계산
+  const waterAmount = entries
+    .filter((e) => e.categoryId === 'water')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const waterPct = total > 0 ? Math.round((waterAmount / total) * 100) : 0;
 
   const today = toLocalDateStr();
 
@@ -103,7 +116,16 @@ export function Home() {
         const effectiveMl = calcEffectiveMl(amount, factor);
 
         const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl);
-        setEntries((prev) => [logToEntry(log), ...prev]);
+        setEntries((prev) => {
+          const updated = [logToEntry(log), ...prev];
+          const newTotal = updated.reduce((s, e) => s + e.amount, 0);
+          const oldTotal = prev.reduce((s, e) => s + e.amount, 0);
+          if (newTotal >= goal && oldTotal < goal && !goalShownRef.current) {
+            goalShownRef.current = true;
+            setGoalModalOpen(true);
+          }
+          return updated;
+        });
 
         // streak 갱신
         getStreak(user.userId).then(setStreak);
@@ -169,6 +191,24 @@ export function Home() {
       }
     },
     [user, today],
+  );
+
+  const handleQuickAdd = useCallback(
+    (categoryId: string, amount: number) => {
+      if (categoryId === 'water') {
+        addEntry(categoryId, amount);
+      } else {
+        setDetailCategoryId(categoryId);
+      }
+    },
+    [addEntry],
+  );
+
+  const handleDetailSubmit = useCallback(
+    (categoryId: string, amount: number) => {
+      addEntry(categoryId, amount);
+    },
+    [addEntry],
   );
 
   const handleManualSubmit = useCallback(
@@ -250,7 +290,7 @@ export function Home() {
         {/* Quick Add */}
         <div className="home__quick-section">
           <SectionTitle>빠른 기록</SectionTitle>
-          <QuickAddGrid onAdd={addEntry} />
+          <QuickAddGrid onAdd={handleQuickAdd} />
           <ManualEntryButton onClick={() => setSheetOpen(true)} />
         </div>
 
@@ -282,6 +322,28 @@ export function Home() {
           <Modal open={!!editingEntry} onClose={() => setEditingEntry(null)} title="기록 수정">
             {editSheet}
           </Modal>
+        )}
+
+        {/* Goal Complete Modal */}
+        <GoalCompleteModal
+          open={goalModalOpen}
+          onClose={() => setGoalModalOpen(false)}
+          goal={goal}
+          total={total}
+          streak={streak}
+          entryCount={entries.length}
+          waterPct={waterPct}
+          onViewReport={() => { setGoalModalOpen(false); navigate('/report'); }}
+        />
+
+        {/* Drink Detail Sheet (non-water categories) */}
+        {detailCategoryId && (
+          <DrinkDetailSheet
+            open={!!detailCategoryId}
+            onClose={() => setDetailCategoryId(null)}
+            categoryId={detailCategoryId}
+            onSubmit={handleDetailSubmit}
+          />
         )}
       </div>
     </AppShell>
