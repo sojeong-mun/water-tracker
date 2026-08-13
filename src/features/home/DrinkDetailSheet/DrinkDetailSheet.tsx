@@ -3,6 +3,8 @@ import { CATEGORIES } from '../../../constants/categories';
 import {
   getSubTypes,
   SIZE_PRESETS,
+  calcCaffeineMg,
+  calcExtraWaterMl,
   type SubTypeItem,
 } from '../../../constants/subtypes';
 import { MinusIcon } from '../../../components/icons/MinusIcon';
@@ -90,6 +92,8 @@ export function DrinkDetailSheet({
 
   const effectiveMl = calcEffectiveMl(amount, factor);
   const factorPct = Math.round(factor * 100);
+  const caffeineMg = calcCaffeineMg(selectedSubType, categoryId, amount);
+  const extraWaterMl = calcExtraWaterMl(caffeineMg);
 
   const handleSizeSelect = (idx: number) => {
     setSelectedSizeIdx(idx);
@@ -289,6 +293,22 @@ export function DrinkDetailSheet({
               />
             </div>
           </div>
+
+          {/* Caffeine info */}
+          {caffeineMg > 0 && (
+            <div className="drink-detail__caffeine">
+              <div className="drink-detail__caffeine-header">
+                <span className="drink-detail__caffeine-icon">☕</span>
+                <span className="drink-detail__caffeine-amount">
+                  카페인 약 <strong>{caffeineMg} mg</strong>
+                </span>
+              </div>
+              <p className="drink-detail__caffeine-tip">
+                카페인의 이뇨 작용으로 수분이 배출돼요.
+                추가로 <strong>물 {extraWaterMl} ml</strong>를 더 마시면 좋아요
+              </p>
+            </div>
+          )}
 
           {/* Info banner */}
           <div className="drink-detail__info">

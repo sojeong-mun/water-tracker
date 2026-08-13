@@ -16,6 +16,7 @@ import {
   aggregateByCategory,
   totalAmount,
 } from '../features/report/utils/aggregate';
+import { CATEGORY_DEFAULT_CAFFEINE } from '../constants/subtypes';
 import type { DrinkLog } from '../types';
 import './Report.css';
 
@@ -177,12 +178,17 @@ export function Report() {
   const weeklyDelta = weeklyTotal - prevWeekTotal;
   const weeklyDeltaPct = prevWeekTotal > 0 ? Math.round(Math.abs(weeklyDelta) / prevWeekTotal * 100) : 0;
 
-  // 카페인(커피) 섭취량 비교
-  const coffeeLogs = logs.filter((l) => l.categoryId === 'coffee');
-  const prevCoffeeLogs = prevDayLogs.filter((l) => l.categoryId === 'coffee');
-  const coffeeDelta = totalAmount(coffeeLogs) - totalAmount(prevCoffeeLogs);
-  const coffeeDeltaPct = totalAmount(prevCoffeeLogs) > 0
-    ? Math.round(Math.abs(coffeeDelta) / totalAmount(prevCoffeeLogs) * 100)
+  // 카페인 섭취량 (mg) 계산 — 카테고리별 평균 카페인 함유량 기준
+  const calcTotalCaffeine = (items: DrinkLog[]) =>
+    items.reduce((sum, l) => {
+      const per100 = CATEGORY_DEFAULT_CAFFEINE[l.categoryId] ?? 0;
+      return sum + Math.round((per100 / 100) * l.amountMl);
+    }, 0);
+  const weeklyCaffeine = calcTotalCaffeine(logs);
+  const prevWeekCaffeine = calcTotalCaffeine(prevDayLogs);
+  const caffeineDelta = weeklyCaffeine - prevWeekCaffeine;
+  const caffeineDeltaPct = prevWeekCaffeine > 0
+    ? Math.round(Math.abs(caffeineDelta) / prevWeekCaffeine * 100)
     : 0;
 
   const weeklyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
@@ -301,12 +307,12 @@ export function Report() {
                   <div className="report__weekly-card">
                     <span className="report__wc-label">카페인 섭취</span>
                     <div className="report__wc-row">
-                      <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
-                        {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                      <span className={`report__wc-value ${caffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                        {caffeineDelta >= 0 ? '+' : '−'}{Math.abs(caffeineDelta)}
                       </span>
-                      <span className="report__wc-unit">ml</span>
-                      <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                        {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                      <span className="report__wc-unit">mg</span>
+                      <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                        {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
                       </span>
                     </div>
                   </div>
@@ -329,12 +335,12 @@ export function Report() {
                 <Card className="report__weekly-card">
                   <span className="report__wc-label">카페인 섭취</span>
                   <div className="report__wc-row">
-                    <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
-                      {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                    <span className={`report__wc-value ${caffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                      {caffeineDelta >= 0 ? '+' : '−'}{Math.abs(caffeineDelta)}
                     </span>
-                    <span className="report__wc-unit">ml</span>
-                    <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                      {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                    <span className="report__wc-unit">mg</span>
+                    <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                      {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
                     </span>
                   </div>
                 </Card>
