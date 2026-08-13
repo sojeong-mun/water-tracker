@@ -25,7 +25,6 @@ import { toLocalDateStr } from '../utils/toLocalDateStr';
 import type { DrinkLog } from '../types';
 import './Home.css';
 
-const CUP_UNIT = 200;
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
