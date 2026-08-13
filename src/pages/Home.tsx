@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell/AppShell';
 import { Card } from '../components/Card/Card';
 import { SectionTitle } from '../components/SectionTitle/SectionTitle';
@@ -11,12 +12,15 @@ import { ManualEntrySheet } from '../features/home/ManualEntrySheet/ManualEntryS
 import { EditEntrySheet } from '../features/home/EditEntrySheet/EditEntrySheet';
 import { EntryList, type EntryData } from '../features/home/EntryList/EntryList';
 import { StatChip } from '../features/home/StatChip/StatChip';
+import { GoalCompleteModal } from '../features/home/GoalCompleteModal/GoalCompleteModal';
+import { DrinkDetailSheet } from '../features/home/DrinkDetailSheet/DrinkDetailSheet';
 import { DropletIcon } from '../components/icons/DropletIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
 import { getStreak } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
+import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
 import type { DrinkLog } from '../types';
 import './Home.css';
@@ -65,17 +69,36 @@ function logToEntry(log: DrinkLog): EntryData {
 
 export function Home() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [entries, setEntries] = useState<EntryData[]>([]);
   const [showToast, setShowToast] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<EntryData | null>(null);
   const [streak, setStreak] = useState(0);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
+  const goalShownRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
-  const goal = user?.dailyGoalMl ?? 2000;
+  const baseGoal = user?.dailyGoalMl ?? 2000;
   const total = entries.reduce((sum, e) => sum + e.amount, 0);
+
+  // 카페인 보충 물 계산
+  const todayCaffeineMg = entries.reduce((sum, e) => {
+    const per100 = CATEGORY_DEFAULT_CAFFEINE[e.categoryId] ?? 0;
+    return sum + Math.round((per100 / 100) * e.amount);
+  }, 0);
+  const caffeineExtraWater = calcExtraWaterMl(todayCaffeineMg);
+  const goal = baseGoal + caffeineExtraWater;
+
   const pct = Math.min(100, Math.round((total / goal) * 100));
   const remaining = Math.max(0, goal - total);
+
+  // 순수 물 비율 계산
+  const waterAmount = entries
+    .filter((e) => e.categoryId === 'water')
+    .reduce((sum, e) => sum + e.amount, 0);
+  const waterPct = total > 0 ? Math.round((waterAmount / total) * 100) : 0;
 
   const today = toLocalDateStr();
 
@@ -102,7 +125,16 @@ export function Home() {
         const effectiveMl = calcEffectiveMl(amount, factor);
 
         const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl);
-        setEntries((prev) => [logToEntry(log), ...prev]);
+        setEntries((prev) => {
+          const updated = [logToEntry(log), ...prev];
+          const newTotal = updated.reduce((s, e) => s + e.amount, 0);
+          const oldTotal = prev.reduce((s, e) => s + e.amount, 0);
+          if (newTotal >= goal && oldTotal < goal && !goalShownRef.current) {
+            goalShownRef.current = true;
+            setGoalModalOpen(true);
+          }
+          return updated;
+        });
 
         // streak 갱신
         getStreak(user.userId).then(setStreak);
@@ -170,6 +202,24 @@ export function Home() {
     [user, today],
   );
 
+  const handleQuickAdd = useCallback(
+    (categoryId: string, amount: number) => {
+      if (categoryId === 'water') {
+        addEntry(categoryId, amount);
+      } else {
+        setDetailCategoryId(categoryId);
+      }
+    },
+    [addEntry],
+  );
+
+  const handleDetailSubmit = useCallback(
+    (categoryId: string, amount: number) => {
+      addEntry(categoryId, amount);
+    },
+    [addEntry],
+  );
+
   const handleManualSubmit = useCallback(
     (categoryId: string, amount: number) => {
       addEntry(categoryId, amount);
@@ -231,6 +281,14 @@ export function Home() {
               <p className="home__gauge-desc">
                 목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
               </p>
+              {caffeineExtraWater > 0 && (
+                <div className="home__caffeine-extra">
+                  <span className="home__caffeine-extra-icon">☕</span>
+                  <span>
+                    카페인 {todayCaffeineMg}mg 섭취 · 물 <strong>+{caffeineExtraWater} ml</strong> 목표 추가
+                  </span>
+                </div>
+              )}
               <div className="home__stat-combined">
                 <span className="home__stat-combined-item">
                   <span className="home__stat-combined-label">연속 달성</span>
@@ -249,7 +307,7 @@ export function Home() {
         {/* Quick Add */}
         <div className="home__quick-section">
           <SectionTitle>빠른 기록</SectionTitle>
-          <QuickAddGrid onAdd={addEntry} />
+          <QuickAddGrid onAdd={handleQuickAdd} />
           <ManualEntryButton onClick={() => setSheetOpen(true)} />
         </div>
 
@@ -281,6 +339,28 @@ export function Home() {
           <Modal open={!!editingEntry} onClose={() => setEditingEntry(null)} title="기록 수정">
             {editSheet}
           </Modal>
+        )}
+
+        {/* Goal Complete Modal */}
+        <GoalCompleteModal
+          open={goalModalOpen}
+          onClose={() => setGoalModalOpen(false)}
+          goal={goal}
+          total={total}
+          streak={streak}
+          entryCount={entries.length}
+          waterPct={waterPct}
+          onViewReport={() => { setGoalModalOpen(false); navigate('/report'); }}
+        />
+
+        {/* Drink Detail Sheet (non-water categories) */}
+        {detailCategoryId && (
+          <DrinkDetailSheet
+            open={!!detailCategoryId}
+            onClose={() => setDetailCategoryId(null)}
+            categoryId={detailCategoryId}
+            onSubmit={handleDetailSubmit}
+          />
         )}
       </div>
     </AppShell>

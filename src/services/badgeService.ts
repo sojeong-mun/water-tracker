@@ -28,7 +28,7 @@ function diffDays(a: string, b: string): number {
 export async function getStreak(userId: string): Promise<number> {
   const { data: logs } = await supabase
     .from('drink_logs')
-    .select('log_date, effective_ml')
+    .select('log_date, amount_ml')
     .eq('user_id', userId);
 
   const { data: profile } = await supabase
@@ -42,7 +42,7 @@ export async function getStreak(userId: string): Promise<number> {
   const dailyTotals = new Map<string, number>();
   for (const log of logs) {
     const date = log.log_date as string;
-    dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + (log.effective_ml as number));
+    dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + (log.amount_ml as number));
   }
 
   const goalMl = profile.daily_goal_ml as number;
@@ -82,7 +82,7 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
   // 통계 조회: 오늘 목표 달성 여부, 연속일, 총 기록일
   const { data: logs } = await supabase
     .from('drink_logs')
-    .select('log_date, effective_ml')
+    .select('log_date, amount_ml')
     .eq('user_id', userId);
 
   const { data: profile } = await supabase
@@ -93,11 +93,11 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
 
   if (!logs || !profile) return [];
 
-  // 날짜별 실효 수분량 합산
+  // 날짜별 섭취량 합산
   const dailyTotals = new Map<string, number>();
   for (const log of logs) {
     const date = log.log_date as string;
-    dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + (log.effective_ml as number));
+    dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + (log.amount_ml as number));
   }
 
   const goalMl = profile.daily_goal_ml as number;

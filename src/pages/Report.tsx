@@ -16,6 +16,7 @@ import {
   aggregateByCategory,
   totalAmount,
 } from '../features/report/utils/aggregate';
+import { CATEGORY_DEFAULT_CAFFEINE } from '../constants/subtypes';
 import type { DrinkLog } from '../types';
 import './Report.css';
 
@@ -142,6 +143,13 @@ export function Report() {
 
   const isEmpty = logs.length === 0;
 
+  // 카페인 섭취량 (mg) 계산 — 카테고리별 평균 카페인 함유량 기준
+  const calcTotalCaffeine = (items: DrinkLog[]) =>
+    items.reduce((sum, l) => {
+      const per100 = CATEGORY_DEFAULT_CAFFEINE[l.categoryId] ?? 0;
+      return sum + Math.round((per100 / 100) * l.amountMl);
+    }, 0);
+
   // ── 일간 계산 ──
   const dailyTotal = totalAmount(logs);
   const prevTotal = totalAmount(prevDayLogs);
@@ -155,6 +163,13 @@ export function Report() {
     avgInterval: calcAvgInterval(logs),
     peakHour: peakHour(logs),
   }), [logs]);
+
+  const dailyCaffeine = calcTotalCaffeine(logs);
+  const prevDayCaffeine = calcTotalCaffeine(prevDayLogs);
+  const dailyCaffeineDelta = dailyCaffeine - prevDayCaffeine;
+  const dailyCaffeineDeltaPct = prevDayCaffeine > 0
+    ? Math.round(Math.abs(dailyCaffeineDelta) / prevDayCaffeine * 100)
+    : 0;
 
   const dailyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
   const dailyWaterPct = useMemo(() => {
@@ -177,12 +192,11 @@ export function Report() {
   const weeklyDelta = weeklyTotal - prevWeekTotal;
   const weeklyDeltaPct = prevWeekTotal > 0 ? Math.round(Math.abs(weeklyDelta) / prevWeekTotal * 100) : 0;
 
-  // 카페인(커피) 섭취량 비교
-  const coffeeLogs = logs.filter((l) => l.categoryId === 'coffee');
-  const prevCoffeeLogs = prevDayLogs.filter((l) => l.categoryId === 'coffee');
-  const coffeeDelta = totalAmount(coffeeLogs) - totalAmount(prevCoffeeLogs);
-  const coffeeDeltaPct = totalAmount(prevCoffeeLogs) > 0
-    ? Math.round(Math.abs(coffeeDelta) / totalAmount(prevCoffeeLogs) * 100)
+  const weeklyCaffeine = calcTotalCaffeine(logs);
+  const prevWeekCaffeine = calcTotalCaffeine(prevDayLogs);
+  const caffeineDelta = weeklyCaffeine - prevWeekCaffeine;
+  const caffeineDeltaPct = prevWeekCaffeine > 0
+    ? Math.round(Math.abs(caffeineDelta) / prevWeekCaffeine * 100)
     : 0;
 
   const weeklyCatData = useMemo(() => aggregateByCategory(logs), [logs]);
@@ -225,21 +239,67 @@ export function Report() {
                     <div className="report__gauge-fill" style={{ width: `${dailyGaugePct}%` }} />
                   </div>
                 </div>
-                <div className="report__daily-bottom">
-                  <div className="report__daily-delta">
-                    <span>어제 대비</span>
-                    <span className="report__daily-delta-value">
-                      {dailyDelta >= 0 ? '+' : ''}{dailyDelta}
-                    </span>
-                    <span>ml</span>
-                    <span className="report__daily-delta-sub">(어제 {prevTotal.toLocaleString()} ml)</span>
-                  </div>
-                  <span className="report__daily-pct-badge">
-                    {dailyDelta >= 0 ? '▲' : '▼'} {dailyDeltaPct}%
-                  </span>
-                </div>
               </div>
             </Card>
+
+            {/* Daily summary cards (어제 대비 + 카페인) */}
+            {isMobile ? (
+              <Card>
+                <div className="report__weekly-cards">
+                  <div className="report__weekly-card">
+                    <span className="report__wc-label">어제 대비</span>
+                    <div className="report__wc-row">
+                      <span className={`report__wc-value ${dailyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
+                        {dailyDelta >= 0 ? '+' : ''}{dailyDelta}
+                      </span>
+                      <span className="report__wc-unit">ml</span>
+                      <span className={`report__wc-badge ${dailyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
+                        {dailyDelta >= 0 ? '▲' : '▼'} {dailyDeltaPct}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="report__weekly-card">
+                    <span className="report__wc-label">카페인 섭취</span>
+                    <div className="report__wc-row">
+                      <span className={`report__wc-value ${dailyCaffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                        {dailyCaffeineDelta >= 0 ? '+' : '−'}{Math.abs(dailyCaffeineDelta)}
+                      </span>
+                      <span className="report__wc-unit">mg</span>
+                      <span className={`report__wc-badge ${dailyCaffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                        {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {dailyCaffeineDeltaPct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            ) : (
+              <div className="report__weekly-cards">
+                <Card className="report__weekly-card">
+                  <span className="report__wc-label">어제 대비</span>
+                  <div className="report__wc-row">
+                    <span className={`report__wc-value ${dailyDelta >= 0 ? 'report__wc-value--positive' : 'report__wc-value--negative'}`}>
+                      {dailyDelta >= 0 ? '+' : ''}{dailyDelta}
+                    </span>
+                    <span className="report__wc-unit">ml</span>
+                    <span className={`report__wc-badge ${dailyDelta >= 0 ? 'report__wc-badge--positive' : 'report__wc-badge--negative'}`}>
+                      {dailyDelta >= 0 ? '▲' : '▼'} {dailyDeltaPct}%
+                    </span>
+                  </div>
+                </Card>
+                <Card className="report__weekly-card">
+                  <span className="report__wc-label">카페인 섭취</span>
+                  <div className="report__wc-row">
+                    <span className={`report__wc-value ${dailyCaffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                      {dailyCaffeineDelta >= 0 ? '+' : '−'}{Math.abs(dailyCaffeineDelta)}
+                    </span>
+                    <span className="report__wc-unit">mg</span>
+                    <span className={`report__wc-badge ${dailyCaffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                      {dailyCaffeineDelta <= 0 ? '▼' : '▲'} {dailyCaffeine}mg
+                    </span>
+                  </div>
+                </Card>
+              </div>
+            )}
 
             {/* Hourly chart */}
             <Card>
@@ -301,12 +361,12 @@ export function Report() {
                   <div className="report__weekly-card">
                     <span className="report__wc-label">카페인 섭취</span>
                     <div className="report__wc-row">
-                      <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
-                        {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                      <span className={`report__wc-value ${caffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                        {caffeineDelta >= 0 ? '+' : '−'}{Math.abs(caffeineDelta)}
                       </span>
-                      <span className="report__wc-unit">ml</span>
-                      <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                        {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                      <span className="report__wc-unit">mg</span>
+                      <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                        {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
                       </span>
                     </div>
                   </div>
@@ -329,12 +389,12 @@ export function Report() {
                 <Card className="report__weekly-card">
                   <span className="report__wc-label">카페인 섭취</span>
                   <div className="report__wc-row">
-                    <span className={`report__wc-value ${coffeeDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
-                      {coffeeDelta >= 0 ? '+' : '−'}{Math.abs(coffeeDelta)}
+                    <span className={`report__wc-value ${caffeineDelta <= 0 ? 'report__wc-value--negative' : 'report__wc-value--positive'}`}>
+                      {caffeineDelta >= 0 ? '+' : '−'}{Math.abs(caffeineDelta)}
                     </span>
-                    <span className="report__wc-unit">ml</span>
-                    <span className={`report__wc-badge ${coffeeDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
-                      {coffeeDelta <= 0 ? '▼' : '▲'} {coffeeDeltaPct}%
+                    <span className="report__wc-unit">mg</span>
+                    <span className={`report__wc-badge ${caffeineDelta <= 0 ? 'report__wc-badge--negative' : 'report__wc-badge--positive'}`}>
+                      {caffeineDelta <= 0 ? '▼' : '▲'} {caffeineDeltaPct}%
                     </span>
                   </div>
                 </Card>

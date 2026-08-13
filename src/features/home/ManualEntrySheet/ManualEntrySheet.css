@@ -64,9 +64,9 @@
 }
 
 .manual-sheet__amount {
+  min-width: 120px;
   font-size: 28px;
   font-weight: 900;
   color: var(--color-text);
-  min-width: 120px;
   text-align: center;
 }
