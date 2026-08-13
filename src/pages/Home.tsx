@@ -20,6 +20,7 @@ import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from 
 import { getStreak } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
+import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
 import type { DrinkLog } from '../types';
 import './Home.css';
@@ -80,8 +81,17 @@ export function Home() {
   const goalShownRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
-  const goal = user?.dailyGoalMl ?? 2000;
+  const baseGoal = user?.dailyGoalMl ?? 2000;
   const total = entries.reduce((sum, e) => sum + e.amount, 0);
+
+  // 카페인 보충 물 계산
+  const todayCaffeineMg = entries.reduce((sum, e) => {
+    const per100 = CATEGORY_DEFAULT_CAFFEINE[e.categoryId] ?? 0;
+    return sum + Math.round((per100 / 100) * e.amount);
+  }, 0);
+  const caffeineExtraWater = calcExtraWaterMl(todayCaffeineMg);
+  const goal = baseGoal + caffeineExtraWater;
+
   const pct = Math.min(100, Math.round((total / goal) * 100));
   const remaining = Math.max(0, goal - total);
 
@@ -272,6 +282,14 @@ export function Home() {
               <p className="home__gauge-desc">
                 목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
               </p>
+              {caffeineExtraWater > 0 && (
+                <div className="home__caffeine-extra">
+                  <span className="home__caffeine-extra-icon">☕</span>
+                  <span>
+                    카페인 {todayCaffeineMg}mg 섭취 · 물 <strong>+{caffeineExtraWater} ml</strong> 목표 추가
+                  </span>
+                </div>
+              )}
               <div className="home__stat-combined">
                 <span className="home__stat-combined-item">
                   <span className="home__stat-combined-label">연속 달성</span>

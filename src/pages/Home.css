@@ -114,6 +114,30 @@
   color: var(--color-text);
 }
 
+/* ── Caffeine Extra ── */
+.home__caffeine-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--cat-coffee-tint);
+  border: 1px solid var(--cat-coffee-line);
+  font-size: 12px;
+  color: var(--cat-coffee);
+  line-height: 1.4;
+}
+
+.home__caffeine-extra-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.home__caffeine-extra strong {
+  font-weight: 800;
+}
+
 .home__stat-combined {
   display: flex;
   align-items: center;
