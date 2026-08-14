@@ -10,7 +10,7 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).single();
+  const { data } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   if (!data) return null;
 
   return toProfile(data);
@@ -57,7 +57,7 @@ export async function ensureProfile(
     .from('profiles')
     .select('*')
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
 
   if (existing) return toProfile(existing);
 

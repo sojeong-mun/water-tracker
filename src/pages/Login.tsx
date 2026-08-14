@@ -21,8 +21,11 @@ export function Login() {
 
   const handleSocialLogin = async (provider: 'google' | 'kakao') => {
     try {
+      console.log('[SocialLogin] starting:', provider);
       await signInWithSocial(provider);
+      console.log('[SocialLogin] redirect initiated');
     } catch (err) {
+      console.error('[SocialLogin] error:', err);
       alert(err instanceof Error ? err.message : '소셜 로그인에 실패했습니다');
     }
   };
