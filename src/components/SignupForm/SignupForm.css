@@ -30,7 +30,7 @@
 
 .signup-form__social {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* grid-template-columns: 1fr 1fr; */
   gap: var(--space-3);
 }
 
