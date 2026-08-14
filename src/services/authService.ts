@@ -70,7 +70,7 @@ export async function ensureProfile(
   }
 
   const { data, error } = await supabase.from('profiles').insert(insert).select().single();
-  if (error || !data) throw new Error('프로필 생성 실패');
+  if (error || !data) throw new Error(`프로필 생성 실패: ${error?.message ?? 'data is null'}`);
 
   return toProfile(data);
 }
