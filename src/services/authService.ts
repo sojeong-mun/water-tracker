@@ -81,11 +81,15 @@ export async function ensureProfile(
 
 /** 소셜 로그인 (Google / Kakao) */
 export async function signInWithSocial(provider: 'google' | 'kakao'): Promise<void> {
+  const options: Record<string, unknown> = {
+    redirectTo: `${window.location.origin}/auth/callback`,
+  };
+  if (provider === 'kakao') {
+    options.scopes = 'profile_nickname profile_image';
+  }
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback`,
-    },
+    options,
   });
   if (error) throw new Error(error.message);
 }
