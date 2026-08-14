@@ -27,10 +27,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .finally(() => setLoading(false));
     });
 
-    // auth 상태 변화 구독
+    // auth 상태 변화 구독 (INITIAL_SESSION은 위의 getUser에서 처리하므로 제외)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return;
       if (!session?.user) {
         setUser(null);
         return;
