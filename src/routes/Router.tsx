@@ -4,6 +4,7 @@ import { Report } from '../pages/Report';
 import { MyPage } from '../pages/MyPage';
 import { Login } from '../pages/Login';
 import { Signup } from '../pages/Signup';
+import { AuthCallback } from '../pages/AuthCallback';
 import { ProtectedRoute } from './ProtectedRoute';
 
 export function Router() {
@@ -12,6 +13,7 @@ export function Router() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
         <Route
           path="/"
           element={

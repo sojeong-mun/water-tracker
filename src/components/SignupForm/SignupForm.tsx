@@ -25,6 +25,7 @@ export interface SignupPayload {
 
 interface SignupFormProps {
   onSubmit: (payload: SignupPayload) => void;
+  onSocialLogin?: (provider: 'google' | 'kakao') => void;
   onNavigateLogin?: () => void;
 }
 
@@ -51,7 +52,7 @@ const strengthLabels: Record<number, string> = {
   3: '강함',
 };
 
-export function SignupForm({ onSubmit, onNavigateLogin }: SignupFormProps) {
+export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -204,8 +205,8 @@ export function SignupForm({ onSubmit, onNavigateLogin }: SignupFormProps) {
 
       {/* 소셜 가입 */}
       <div className="signup-form__social">
-        <SocialButton provider="google" label="Google로 가입" />
-        <SocialButton provider="kakao" label="카카오로 가입" />
+        <SocialButton provider="google" label="Google로 가입" onClick={() => onSocialLogin?.('google')} />
+        <SocialButton provider="kakao" label="카카오로 가입" onClick={() => onSocialLogin?.('kakao')} />
       </div>
 
       <p className="signup-form__login">

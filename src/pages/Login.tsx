@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout/AuthLayout';
 import { LoginForm } from '../components/LoginForm/LoginForm';
-import { signIn } from '../services/authService';
+import { signIn, signInWithSocial } from '../services/authService';
 import { useAuth } from '../contexts/AuthContext';
 
 export function Login() {
@@ -19,9 +19,21 @@ export function Login() {
     }
   };
 
+  const handleSocialLogin = async (provider: 'google' | 'kakao') => {
+    try {
+      await signInWithSocial(provider);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '소셜 로그인에 실패했습니다');
+    }
+  };
+
   return (
     <AuthLayout>
-      <LoginForm onSubmit={handleSubmit} onNavigateSignUp={() => navigate('/signup')} />
+      <LoginForm
+        onSubmit={handleSubmit}
+        onSocialLogin={handleSocialLogin}
+        onNavigateSignUp={() => navigate('/signup')}
+      />
     </AuthLayout>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout/AuthLayout';
 import { SignupForm, type SignupPayload } from '../components/SignupForm/SignupForm';
-import { signUp } from '../services/authService';
+import { signUp, signInWithSocial } from '../services/authService';
 
 const signupBrand = {
   headline: (
@@ -67,6 +67,13 @@ export function Signup() {
     >
       <SignupForm
         onSubmit={handleSubmit}
+        onSocialLogin={async (provider) => {
+          try {
+            await signInWithSocial(provider);
+          } catch (err) {
+            alert(err instanceof Error ? err.message : '소셜 가입에 실패했습니다');
+          }
+        }}
         onNavigateLogin={() => navigate('/login')}
       />
     </AuthLayout>

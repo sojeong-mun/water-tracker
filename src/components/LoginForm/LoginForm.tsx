@@ -12,10 +12,11 @@ import './LoginForm.css';
 
 interface LoginFormProps {
   onSubmit: (email: string, password: string, keepLoggedIn: boolean) => void;
+  onSocialLogin?: (provider: 'google' | 'kakao') => void;
   onNavigateSignUp?: () => void;
 }
 
-export function LoginForm({ onSubmit, onNavigateSignUp }: LoginFormProps) {
+export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -79,8 +80,8 @@ export function LoginForm({ onSubmit, onNavigateSignUp }: LoginFormProps) {
       <Divider label="또는" />
 
       <div className="login-form__social">
-        <SocialButton provider="google" />
-        <SocialButton provider="kakao" />
+        <SocialButton provider="google" onClick={() => onSocialLogin?.('google')} />
+        <SocialButton provider="kakao" onClick={() => onSocialLogin?.('kakao')} />
       </div>
 
       <p className="login-form__signup">

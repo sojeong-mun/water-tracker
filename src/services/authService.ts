@@ -42,6 +42,7 @@ export async function signUp(
         nickname: metadata.nickname,
         weight_kg: metadata.weightKg,
       },
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
     },
   });
   if (error) throw new Error(error.message);
@@ -72,6 +73,17 @@ export async function ensureProfile(
   if (error || !data) throw new Error('프로필 생성 실패');
 
   return toProfile(data);
+}
+
+/** 소셜 로그인 (Google / Kakao) */
+export async function signInWithSocial(provider: 'google' | 'kakao'): Promise<void> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+    },
+  });
+  if (error) throw new Error(error.message);
 }
 
 /** 로그아웃한다 */
