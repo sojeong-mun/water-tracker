@@ -81,7 +81,8 @@ export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFo
 
       <div className="login-form__social">
         <SocialButton provider="google" onClick={() => onSocialLogin?.('google')} />
-        <SocialButton provider="kakao" onClick={() => onSocialLogin?.('kakao')} />
+        {/* TODO: 카카오 비즈 앱 등록 후 활성화 */}
+        {/* <SocialButton provider="kakao" onClick={() => onSocialLogin?.('kakao')} /> */}
       </div>
 
       <p className="login-form__signup">

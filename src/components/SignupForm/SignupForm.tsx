@@ -206,7 +206,8 @@ export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupF
       {/* 소셜 가입 */}
       <div className="signup-form__social">
         <SocialButton provider="google" label="Google로 가입" onClick={() => onSocialLogin?.('google')} />
-        <SocialButton provider="kakao" label="카카오로 가입" onClick={() => onSocialLogin?.('kakao')} />
+        {/* TODO: 카카오 비즈 앱 등록 후 활성화 */}
+        {/* <SocialButton provider="kakao" label="카카오로 가입" onClick={() => onSocialLogin?.('kakao')} /> */}
       </div>
 
       <p className="signup-form__login">
