@@ -1,18 +1,26 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../services/supabaseClient';
 
 export function AuthCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Supabase JS 클라이언트가 URL 해시의 토큰을 자동으로 처리함
-    // AuthContext의 onAuthStateChange가 세션을 감지하면 user가 설정됨
-    // 잠시 대기 후 홈으로 이동
-    const timer = setTimeout(() => {
-      navigate('/', { replace: true });
-    }, 500);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN') {
+        navigate('/', { replace: true });
+      }
+    });
 
-    return () => clearTimeout(timer);
+    // 안전장치: 5초 이내에 세션이 감지되지 않으면 홈으로 이동
+    const fallback = setTimeout(() => {
+      navigate('/', { replace: true });
+    }, 5000);
+
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(fallback);
+    };
   }, [navigate]);
 
   return (
