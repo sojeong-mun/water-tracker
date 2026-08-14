@@ -35,9 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         return;
       }
-      ensureProfile(session.user.id, session.user.user_metadata).then((profile) =>
-        setUser(profile),
-      );
+      ensureProfile(session.user.id, session.user.user_metadata)
+        .then((profile) => setUser(profile))
+        .catch((err) => console.error('[AuthContext] ensureProfile failed:', err));
     });
 
     return () => subscription.unsubscribe();

@@ -69,7 +69,11 @@ export async function ensureProfile(
     insert.daily_goal_ml = calcDailyGoal(weightKg);
   }
 
-  const { data, error } = await supabase.from('profiles').insert(insert).select().single();
+  const { data, error } = await supabase
+    .from('profiles')
+    .upsert(insert, { onConflict: 'user_id' })
+    .select()
+    .single();
   if (error || !data) throw new Error(`프로필 생성 실패: ${error?.message ?? 'data is null'}`);
 
   return toProfile(data);
