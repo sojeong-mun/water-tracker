@@ -5,7 +5,6 @@ import './BadgeGrid.css';
 
 interface BadgeGridProps {
   badges: Badge[];
-  onBadgeClick: (badge: Badge) => void;
 }
 
 /** 조건 타입에 따른 이모지 */
@@ -15,13 +14,14 @@ function badgeEmoji(badge: Badge): string {
     daily_goal: '🎯',
     streak: '🔥',
     total_days: '⭐',
+    first_log: '💧',
   };
   return map[badge.conditionType] ?? '🏅';
 }
 
 const DEFAULT_COUNT = 6;
 
-export function BadgeGrid({ badges, onBadgeClick }: BadgeGridProps) {
+export function BadgeGrid({ badges }: BadgeGridProps) {
   // 배지가 없으면 잠김 플레이스홀더 표시
   const displayBadges: (Badge | null)[] =
     badges.length > 0
@@ -35,11 +35,9 @@ export function BadgeGrid({ badges, onBadgeClick }: BadgeGridProps) {
         const earned = badge?.achieved ?? false;
 
         return (
-          <button
+          <div
             key={badge?.id ?? `placeholder-${i}`}
-            type="button"
             className={`badge-item ${earned ? 'badge-item--earned' : 'badge-item--locked'}`}
-            onClick={() => badge && onBadgeClick(badge)}
             aria-label={earned ? badge!.label : badge ? `${badge.label} — 미획득` : '미획득 배지'}
           >
             <span
@@ -67,7 +65,7 @@ export function BadgeGrid({ badges, onBadgeClick }: BadgeGridProps) {
             >
               {earned ? badge!.label : '잠김'}
             </span>
-          </button>
+          </div>
         );
       })}
     </div>

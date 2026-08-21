@@ -34,7 +34,7 @@ export interface Category {
   isDefault: boolean;
 }
 
-export type BadgeConditionType = 'daily_goal' | 'streak' | 'total_days';
+export type BadgeConditionType = 'daily_goal' | 'streak' | 'total_days' | 'first_log';
 
 export interface Badge {
   id: string;

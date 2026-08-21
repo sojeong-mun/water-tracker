@@ -17,7 +17,7 @@ export function ProfileHeroCard({ currentTitle, earnedCount, totalCount, isMobil
       <div className="profile-hero__info">
         <span className="profile-hero__label">현재 타이틀</span>
         <span className="profile-hero__title">
-          {earnedCount > 0 ? (currentTitle || '물 초보') : '미획득'}
+          {earnedCount > 0 ? (currentTitle || '초보 마심이') : '미획득'}
         </span>
       </div>
       <div className="profile-hero__badge-count">

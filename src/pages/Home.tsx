@@ -17,14 +17,22 @@ import { DrinkDetailSheet } from '../features/home/DrinkDetailSheet/DrinkDetailS
 import { DropletIcon } from '../components/icons/DropletIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
-import { getStreak } from '../services/badgeService';
+import { getStreak, checkAndUpdateBadges, getFirstLogCategory } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
 import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
-import type { DrinkLog } from '../types';
+import { BadgeAchievedModal } from '../features/home/BadgeAchievedModal/BadgeAchievedModal';
+import type { DrinkLog, Badge } from '../types';
 import './Home.css';
 
+
+/** 마지막 글자에 받침(종성)이 있는지 판별 */
+function hasFinalConsonant(str: string): boolean {
+  const last = str.charCodeAt(str.length - 1);
+  if (last < 0xAC00 || last > 0xD7A3) return false;
+  return (last - 0xAC00) % 28 !== 0;
+}
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -77,6 +85,8 @@ export function Home() {
   const [streak, setStreak] = useState(0);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
+  const [badgeQueue, setBadgeQueue] = useState<{ badge: Badge; description: string }[]>([]);
+  const [activeBadgePopup, setActiveBadgePopup] = useState<{ badge: Badge; description: string } | null>(null);
   const goalShownRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
@@ -101,6 +111,14 @@ export function Home() {
   const waterPct = total > 0 ? Math.round((waterAmount / total) * 100) : 0;
 
   const today = toLocalDateStr();
+
+  // 배지 큐에서 다음 팝업 표시
+  useEffect(() => {
+    if (!activeBadgePopup && badgeQueue.length > 0) {
+      setActiveBadgePopup(badgeQueue[0]);
+      setBadgeQueue((q) => q.slice(1));
+    }
+  }, [activeBadgePopup, badgeQueue]);
 
   // 오늘 기록 조회
   useEffect(() => {
@@ -138,6 +156,26 @@ export function Home() {
 
         // streak 갱신
         getStreak(user.userId).then(setStreak);
+
+        // 배지 달성 체크
+        const newBadges = await checkAndUpdateBadges(user.userId);
+        if (newBadges.length > 0) {
+          const popups: { badge: Badge; description: string }[] = [];
+          for (const b of newBadges) {
+            let desc = b.description;
+            if (b.conditionType === 'first_log') {
+              const firstCatId = await getFirstLogCategory(user.userId);
+              const firstCat = firstCatId ? getCategoryById(firstCatId) : null;
+              const catLabel = firstCat?.label ?? '음료';
+              const josa = hasFinalConsonant(catLabel) ? '을' : '를';
+              desc = `처음으로 ${catLabel}${josa} 마셨습니다!`;
+            } else if (b.conditionType === 'streak' && b.conditionValue === 5) {
+              desc = `5일 연속 목표 달성에 성공하셨습니다!`;
+            }
+            popups.push({ badge: b, description: desc });
+          }
+          setBadgeQueue((prev) => [...prev, ...popups]);
+        }
       } catch (err) {
         console.error('기록 추가 실패:', err);
       }
@@ -351,6 +389,14 @@ export function Home() {
           entryCount={entries.length}
           waterPct={waterPct}
           onViewReport={() => { setGoalModalOpen(false); navigate('/report'); }}
+        />
+
+        {/* Badge Achieved Popup */}
+        <BadgeAchievedModal
+          open={!!activeBadgePopup}
+          onClose={() => setActiveBadgePopup(null)}
+          badge={activeBadgePopup?.badge ?? null}
+          description={activeBadgePopup?.description}
         />
 
         {/* Drink Detail Sheet (non-water categories) */}

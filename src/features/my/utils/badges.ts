@@ -4,6 +4,7 @@ export interface BadgeStats {
   dailyGoalAchieved: boolean;
   streak: number;
   totalDays: number;
+  totalLogs?: number;
 }
 
 /**
@@ -15,6 +16,7 @@ export function evaluateBadge(badge: Badge, stats: BadgeStats): boolean {
     daily_goal: stats.dailyGoalAchieved ? 1 : 0,
     streak: stats.streak,
     total_days: stats.totalDays,
+    first_log: stats.totalLogs ?? 0,
   };
   return statMap[badge.conditionType] >= badge.conditionValue;
 }

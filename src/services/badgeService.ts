@@ -68,6 +68,18 @@ export async function getStreak(userId: string): Promise<number> {
   return streak;
 }
 
+/** 사용자의 첫 번째 기록 카테고리를 반환한다 */
+export async function getFirstLogCategory(userId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('drink_logs')
+    .select('category_id')
+    .eq('user_id', userId)
+    .order('logged_at', { ascending: true })
+    .limit(1)
+    .single();
+  return data?.category_id ?? null;
+}
+
 /** 배지 달성 조건을 확인하고 갱신한다 */
 export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
   // 미달성 배지만 조회
@@ -82,7 +94,7 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
   // 통계 조회: 오늘 목표 달성 여부, 연속일, 총 기록일
   const { data: logs } = await supabase
     .from('drink_logs')
-    .select('log_date, amount_ml')
+    .select('log_date, amount_ml, category_id')
     .eq('user_id', userId);
 
   const { data: profile } = await supabase
@@ -92,6 +104,9 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
     .single();
 
   if (!logs || !profile) return [];
+
+  // 전체 기록 수 (first_log 판정용)
+  const totalLogs = logs.length;
 
   // 날짜별 섭취량 합산
   const dailyTotals = new Map<string, number>();
@@ -128,14 +143,19 @@ export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
   const todayTotal = dailyTotals.get(today) ?? 0;
   const dailyGoalAchieved = todayTotal >= goalMl;
 
-  const stats = { daily_goal: dailyGoalAchieved ? 1 : 0, streak, total_days: totalDays };
+  const stats: Record<string, number> = {
+    daily_goal: dailyGoalAchieved ? 1 : 0,
+    streak,
+    total_days: totalDays,
+    first_log: totalLogs,
+  };
   const nowIso = new Date().toISOString();
   const newlyAchieved: Badge[] = [];
 
   for (const badge of pending) {
-    const type = badge.condition_type as keyof typeof stats;
+    const type = badge.condition_type as string;
     const value = badge.condition_value as number;
-    if (stats[type] >= value) {
+    if ((stats[type] ?? 0) >= value) {
       await supabase
         .from('badges')
         .update({ achieved: true, achieved_at: nowIso })

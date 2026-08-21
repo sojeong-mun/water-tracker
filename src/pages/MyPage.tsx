@@ -34,7 +34,7 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-type EditSheet = null | 'weight' | 'wake' | 'sleep' | 'notiStart' | 'notiEnd' | 'notiInterval' | 'badgeDetail';
+type EditSheet = null | 'weight' | 'wake' | 'sleep' | 'notiStart' | 'notiEnd' | 'notiInterval';
 
 const INTERVAL_OPTIONS = [15, 30, 60, 120];
 
@@ -46,7 +46,6 @@ export function MyPage() {
   const [badges, setBadges] = useState<Badge[]>([]);
   const [activeSheet, setActiveSheet] = useState<EditSheet>(null);
   const [editValue, setEditValue] = useState('');
-  const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   // 배지 로드
@@ -143,12 +142,6 @@ export function MyPage() {
     setActiveSheet(null);
   }, [activeSheet, editValue, user, saveProfile]);
 
-  // 배지 클릭
-  const handleBadgeClick = (badge: Badge) => {
-    setSelectedBadge(badge);
-    setActiveSheet('badgeDetail');
-  };
-
   // 로그아웃
   const handleLogout = useCallback(async () => {
     await signOut();
@@ -161,7 +154,10 @@ export function MyPage() {
     if (!user) return;
     try {
       await supabase.from('drink_logs').delete().eq('user_id', user.userId);
-      await supabase.from('badges').update({ achieved: false, achieved_at: null }).eq('user_id', user.userId);
+      await supabase
+        .from('badges')
+        .update({ achieved: false, achieved_at: null })
+        .eq('user_id', user.userId);
       getBadges(user.userId).then(setBadges);
     } catch (err) {
       console.error('데이터 초기화 실패:', err);
@@ -179,28 +175,14 @@ export function MyPage() {
     notiInterval: '알림 간격',
   };
 
-  const isTimeSheet = activeSheet === 'wake' || activeSheet === 'sleep' || activeSheet === 'notiStart' || activeSheet === 'notiEnd';
+  const isTimeSheet =
+    activeSheet === 'wake' ||
+    activeSheet === 'sleep' ||
+    activeSheet === 'notiStart' ||
+    activeSheet === 'notiEnd';
   const isIntervalSheet = activeSheet === 'notiInterval';
-  const isBadgeSheet = activeSheet === 'badgeDetail';
-  const isEditSheet = activeSheet && !isBadgeSheet;
-
-  const sheetContent = isBadgeSheet ? (
-    <div className="mypage-sheet">
-      {selectedBadge && (
-        <>
-          <p className="mypage-sheet__badge-label">
-            {selectedBadge.achieved ? '획득 완료' : '미획득'}
-          </p>
-          <p className="mypage-sheet__text">{selectedBadge.description}</p>
-          {selectedBadge.achievedAt && (
-            <p className="mypage-sheet__sub">
-              획득일: {new Date(selectedBadge.achievedAt).toLocaleDateString('ko-KR')}
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  ) : isIntervalSheet ? (
+  const isEditSheet = activeSheet && !isIntervalSheet;
+  const sheetContent = isIntervalSheet ? (
     <div className="mypage-sheet">
       <div className="mypage-sheet__interval-options">
         {INTERVAL_OPTIONS.map((min) => (
@@ -248,13 +230,11 @@ export function MyPage() {
           isMobile={isMobile}
         />
 
-        {/* 리워드 배지 */}
+        {/* 획득한 배지 */}
         <Card>
-          <SectionTitle>
-            리워드 배지
-          </SectionTitle>
+          <SectionTitle>획득한 배지</SectionTitle>
           <div className="mypage__badge-grid">
-            <BadgeGrid badges={badges} onBadgeClick={handleBadgeClick} />
+            <BadgeGrid badges={badges} />
           </div>
         </Card>
 
@@ -291,17 +271,14 @@ export function MyPage() {
         />
 
         {/* 계정 액션 */}
-        <AccountActions
-          onLogout={handleLogout}
-          onDataReset={() => setConfirmOpen(true)}
-        />
+        <AccountActions onLogout={handleLogout} onDataReset={() => setConfirmOpen(true)} />
 
         {/* 편집 시트 */}
         {activeSheet && (
           <SheetWrapper
             open={!!activeSheet}
             onClose={() => setActiveSheet(null)}
-            title={isBadgeSheet ? selectedBadge?.label : sheetTitle[activeSheet]}
+            title={sheetTitle[activeSheet]}
           >
             {sheetContent}
           </SheetWrapper>
