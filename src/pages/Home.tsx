@@ -124,7 +124,7 @@ export function Home() {
   useEffect(() => {
     if (!user) return;
     getDrinkLogsByDate(user.userId, today).then((logs) => {
-      setEntries(logs.map(logToEntry));
+      setEntries(logs.map(logToEntry).sort((a, b) => a.time.localeCompare(b.time)));
     });
   }, [user, today]);
 
@@ -144,7 +144,7 @@ export function Home() {
 
         const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl);
         setEntries((prev) => {
-          const updated = [logToEntry(log), ...prev];
+          const updated = [...prev, logToEntry(log)].sort((a, b) => a.time.localeCompare(b.time));
           const newTotal = updated.reduce((s, e) => s + e.amount, 0);
           const oldTotal = prev.reduce((s, e) => s + e.amount, 0);
           if (newTotal >= goal && oldTotal < goal && !goalShownRef.current) {
@@ -227,7 +227,7 @@ export function Home() {
         // DELETE+INSERT로 ID가 바뀌므로 기존 entryId를 새 레코드로 교체
         const newEntry = logToEntry(updated);
         setEntries((prev) =>
-          prev.map((e) => (e.id === entryId ? newEntry : e)),
+          prev.map((e) => (e.id === entryId ? newEntry : e)).sort((a, b) => a.time.localeCompare(b.time)),
         );
         setEditingEntry(null);
 
