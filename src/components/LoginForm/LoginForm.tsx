@@ -14,9 +14,15 @@ interface LoginFormProps {
   onSubmit: (email: string, password: string, keepLoggedIn: boolean) => void | Promise<void>;
   onSocialLogin?: (provider: 'google' | 'kakao') => void | Promise<void>;
   onNavigateSignUp?: () => void;
+  error?: string;
 }
 
-export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFormProps) {
+export function LoginForm({
+  onSubmit,
+  onSocialLogin,
+  onNavigateSignUp,
+  error,
+}: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -89,6 +95,12 @@ export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFo
           비밀번호 찾기
         </a>
       </div>
+
+      {error && (
+        <p className="login-form__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <Button type="submit" variant="primary" fullWidth disabled={!isValid || submitting}>
         {submitting ? '로그인 중…' : '로그인'}
