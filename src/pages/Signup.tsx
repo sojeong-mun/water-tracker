@@ -66,7 +66,6 @@ export function Signup() {
         open={sentEmail !== null}
         email={sentEmail ?? ''}
         onClose={() => setSentEmail(null)}
-        onGoLogin={() => navigate('/login')}
         onResend={resendSignUpEmail}
       />
     </>

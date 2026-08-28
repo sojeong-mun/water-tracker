@@ -16,17 +16,10 @@ interface EmailVerifyModalProps {
   open: boolean;
   email: string;
   onClose: () => void;
-  onGoLogin: () => void;
   onResend: (email: string) => Promise<void>;
 }
 
-export function EmailVerifyModal({
-  open,
-  email,
-  onClose,
-  onGoLogin,
-  onResend,
-}: EmailVerifyModalProps) {
+export function EmailVerifyModal({ open, email, onClose, onResend }: EmailVerifyModalProps) {
   const [sending, setSending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -93,11 +86,13 @@ export function EmailVerifyModal({
         )}
 
         <div className="email-verify__actions">
-          <Button variant="outline" fullWidth onClick={handleResend} disabled={sending || cooldown > 0}>
+          <Button
+            variant="outline"
+            fullWidth
+            onClick={handleResend}
+            disabled={sending || cooldown > 0}
+          >
             {resendLabel}
-          </Button>
-          <Button variant="primary" fullWidth onClick={onGoLogin}>
-            로그인하러 가기
           </Button>
         </div>
       </div>
