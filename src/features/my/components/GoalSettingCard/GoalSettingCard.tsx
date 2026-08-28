@@ -35,10 +35,15 @@ export function GoalSettingCard({
     setLocalAmount(String(amountMl));
   }, [amountMl]);
 
-  const handleManualChange = (val: string) => {
-    setLocalAmount(val);
-    const num = parseInt(val, 10);
-    if (!isNaN(num) && num > 0) onAmountChange(num);
+  // 입력 중에는 로컬 상태만 바꾸고, 포커스가 빠지거나 Enter를 칠 때 한 번만 저장한다
+  // (키 입력마다 저장하면 요청이 겹쳐 엉뚱한 값으로 롤백될 수 있다)
+  const commitManualAmount = () => {
+    const num = parseInt(localAmount, 10);
+    if (!isNaN(num) && num > 0) {
+      if (num !== amountMl) onAmountChange(num);
+    } else {
+      setLocalAmount(String(amountMl));
+    }
   };
 
   const handleStep = (delta: number) => {
@@ -82,7 +87,11 @@ export function GoalSettingCard({
             <TextField
               label=""
               value={localAmount}
-              onChange={(e) => handleManualChange(e.target.value)}
+              onChange={(e) => setLocalAmount(e.target.value)}
+              onBlur={commitManualAmount}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
               suffix="ml"
               type="number"
               aria-label="목표 수분량"

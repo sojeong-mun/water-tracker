@@ -6,9 +6,11 @@ interface CheckboxProps {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** 라벨을 화면에서 감추되 보조기기에는 남긴다 (설명 문구를 바깥에서 그릴 때) */
+  hideLabel?: boolean;
 }
 
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, onChange, hideLabel = false }: CheckboxProps) {
   const id = useId();
 
   return (
@@ -23,7 +25,7 @@ export function Checkbox({ label, checked, onChange }: CheckboxProps) {
       <span className={`checkbox__box ${checked ? 'checkbox__box--checked' : ''}`}>
         {checked && <CheckIcon size={12} />}
       </span>
-      <span className="checkbox__label">{label}</span>
+      <span className={`checkbox__label ${hideLabel ? 'checkbox__label--sr' : ''}`}>{label}</span>
     </label>
   );
 }

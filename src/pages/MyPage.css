@@ -81,3 +81,9 @@
     font-size: 19px;
   }
 }
+
+.mypage__status {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  padding: var(--space-5) 0;
+}

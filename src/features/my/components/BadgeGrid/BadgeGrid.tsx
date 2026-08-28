@@ -29,13 +29,13 @@ export function BadgeGrid({ badges }: BadgeGridProps) {
       : Array.from({ length: DEFAULT_COUNT }, () => null);
 
   return (
-    <div className="badge-grid">
+    <ul className="badge-grid">
       {displayBadges.map((badge, i) => {
         const color = getBadgeColor(i);
         const earned = badge?.achieved ?? false;
 
         return (
-          <div
+          <li
             key={badge?.id ?? `placeholder-${i}`}
             className={`badge-item ${earned ? 'badge-item--earned' : 'badge-item--locked'}`}
             aria-label={earned ? badge!.label : badge ? `${badge.label} — 미획득` : '미획득 배지'}
@@ -65,9 +65,9 @@ export function BadgeGrid({ badges }: BadgeGridProps) {
             >
               {earned ? badge!.label : '잠김'}
             </span>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

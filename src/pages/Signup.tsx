@@ -25,6 +25,7 @@ export function Signup() {
       await signUp(payload.email, payload.password, {
         nickname: payload.nickname,
         weightKg: payload.weightKg,
+        marketingConsent: payload.marketingConsent,
       });
       setSentEmail(payload.email);
     } catch (err) {

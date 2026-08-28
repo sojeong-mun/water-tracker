@@ -13,11 +13,13 @@ export function ConsentRow({ required, label, checked, onChange, onView }: Conse
   return (
     <div className="consent-row">
       <Checkbox
-        label=""
+        label={`[${required ? '필수' : '선택'}] ${label}`}
+        hideLabel
         checked={checked}
         onChange={onChange}
       />
-      <span className="consent-row__label">
+      {/* 같은 문구를 체크박스가 라벨로 갖고 있어, 시각용 사본은 보조기기에서 숨긴다 */}
+      <span className="consent-row__label" aria-hidden="true">
         {required !== undefined && (
           <span className={`consent-row__tag ${required ? 'consent-row__tag--required' : ''}`}>
             [{required ? '필수' : '선택'}]

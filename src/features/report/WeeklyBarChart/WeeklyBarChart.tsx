@@ -20,6 +20,9 @@ interface WeeklyBarChartProps {
 export function WeeklyBarChart({ data, goal, stats }: WeeklyBarChartProps) {
   const maxVal = Math.max(...data.map((d) => d.amount), goal, 1);
   const goalPct = (goal / maxVal) * 100;
+  const summary = `요일별 섭취량, 목표 ${goal.toLocaleString()}ml. ${data
+    .map((d) => `${d.label} ${d.amount}ml${d.amount >= goal ? ' 목표 달성' : ''}`)
+    .join(', ')}`;
 
   return (
     <div className="weekly-bar">
@@ -36,7 +39,7 @@ export function WeeklyBarChart({ data, goal, stats }: WeeklyBarChartProps) {
         })}
       </div>
       {/* Bar tracks area (goal line is relative to this) */}
-      <div className="weekly-bar__track-area">
+      <div className="weekly-bar__track-area" role="img" aria-label={summary}>
         <div className="weekly-bar__goal-line" style={{ bottom: `${goalPct}%` }}>
           <span className="weekly-bar__goal-dash" />
         </div>

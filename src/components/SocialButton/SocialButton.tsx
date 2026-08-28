@@ -7,6 +7,7 @@ interface SocialButtonProps {
   provider: 'google' | 'kakao';
   label?: string;
   onClick?: () => void;
+  disabled?: boolean;
 }
 
 const defaults = {
@@ -14,7 +15,7 @@ const defaults = {
   kakao: { label: '카카오로 계속', Icon: KakaoIcon },
 };
 
-export function SocialButton({ provider, label, onClick }: SocialButtonProps) {
+export function SocialButton({ provider, label, onClick, disabled }: SocialButtonProps) {
   const { label: defaultLabel, Icon } = defaults[provider];
 
   return (
@@ -23,6 +24,7 @@ export function SocialButton({ provider, label, onClick }: SocialButtonProps) {
       fullWidth
       leadingIcon={<Icon />}
       onClick={onClick}
+      disabled={disabled}
       type="button"
       className="social-btn"
     >

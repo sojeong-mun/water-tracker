@@ -3,6 +3,8 @@ import { AppShell } from '../components/AppShell/AppShell';
 import { Card } from '../components/Card/Card';
 import { SectionTitle } from '../components/SectionTitle/SectionTitle';
 import { PeriodToggle } from '../components/PeriodToggle/PeriodToggle';
+import { InfoBanner } from '../components/InfoBanner/InfoBanner';
+import { AlertCircleIcon } from '../components/icons/AlertCircleIcon';
 import { DateStepper } from '../features/report/DateStepper/DateStepper';
 import { HourlyChart } from '../features/report/HourlyChart/HourlyChart';
 import { WeeklyBarChart } from '../features/report/WeeklyBarChart/WeeklyBarChart';
@@ -107,6 +109,9 @@ export function Report() {
   const [baseDate, setBaseDate] = useState(() => new Date());
   const [logs, setLogs] = useState<DrinkLog[]>([]);
   const [prevDayLogs, setPrevDayLogs] = useState<DrinkLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
   const goal = user?.dailyGoalMl ?? 2000;
@@ -122,24 +127,45 @@ export function Report() {
   const disableNext = period === 'day' ? isToday : isThisWeek;
   const dateLabel = period === 'day' ? formatDateLabel(baseDate) : formatWeekLabel(monday);
 
-  // 데이터 fetch
+  // 데이터 fetch. 날짜를 연타하면 응답 순서가 뒤집힐 수 있어 지난 요청 결과는 버린다
   useEffect(() => {
     if (!user) return;
-    if (period === 'day') {
-      const prevDate = toDateStr(addDays(new Date(dateStr), -1));
-      getDrinkLogsByDateRange(user.userId, prevDate, dateStr).then((allLogs) => {
-        setLogs(allLogs.filter((l) => l.logDate === dateStr));
-        setPrevDayLogs(allLogs.filter((l) => l.logDate === prevDate));
-      }).catch((err) => console.error('리포트 데이터 조회 실패:', err));
-    } else {
-      const weekEnd = toDateStr(addDays(new Date(mondayStr), 6));
-      const prevWeekStart = toDateStr(addDays(new Date(mondayStr), -7));
-      getDrinkLogsByDateRange(user.userId, prevWeekStart, weekEnd).then((allLogs) => {
-        setLogs(allLogs.filter((l) => l.logDate >= mondayStr && l.logDate <= weekEnd));
-        setPrevDayLogs(allLogs.filter((l) => l.logDate >= prevWeekStart && l.logDate < mondayStr));
-      }).catch((err) => console.error('리포트 데이터 조회 실패:', err));
-    }
-  }, [user, period, dateStr, mondayStr]);
+    let cancelled = false;
+    setLoading(true);
+
+    const isDay = period === 'day';
+    const rangeStart = isDay
+      ? toDateStr(addDays(new Date(dateStr), -1))
+      : toDateStr(addDays(new Date(mondayStr), -7));
+    const rangeEnd = isDay ? dateStr : toDateStr(addDays(new Date(mondayStr), 6));
+
+    getDrinkLogsByDateRange(user.userId, rangeStart, rangeEnd)
+      .then((allLogs) => {
+        if (cancelled) return;
+        if (isDay) {
+          setLogs(allLogs.filter((l) => l.logDate === dateStr));
+          setPrevDayLogs(allLogs.filter((l) => l.logDate === rangeStart));
+        } else {
+          setLogs(allLogs.filter((l) => l.logDate >= mondayStr && l.logDate <= rangeEnd));
+          setPrevDayLogs(allLogs.filter((l) => l.logDate >= rangeStart && l.logDate < mondayStr));
+        }
+        setLoadError(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('리포트 데이터 조회 실패:', err);
+        setLogs([]);
+        setPrevDayLogs([]);
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, period, dateStr, mondayStr, reloadKey]);
 
   const isEmpty = logs.length === 0;
 
@@ -207,6 +233,19 @@ export function Report() {
           <h1 className="report__title">리포트</h1>
           <PeriodToggle options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
         </div>
+
+        {loadError && (
+          <InfoBanner icon={<AlertCircleIcon size={16} />} role="status">
+            리포트를 불러오지 못했어요.{' '}
+            <button
+              type="button"
+              className="report__retry"
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
+              다시 시도
+            </button>
+          </InfoBanner>
+        )}
 
         {period === 'day' ? (
           <>
@@ -302,7 +341,9 @@ export function Report() {
                 <span className="report__chart-legend">누적 라인 · 회색 = 어제</span>
               </div>
               <div className="report__chart-area">
-                {isEmpty ? (
+                {loading ? (
+                  <ChartEmptyState message="불러오는 중…" />
+                ) : isEmpty ? (
                   <ChartEmptyState />
                 ) : (
                   <HourlyChart data={hourlyData} stats={hourlyStats} />
@@ -312,7 +353,9 @@ export function Report() {
 
             {/* Category donut */}
             <Card>
-              {isEmpty ? (
+              {loading ? (
+                <ChartEmptyState message="불러오는 중…" />
+              ) : isEmpty ? (
                 <ChartEmptyState message="음료를 기록하면 비율을 볼 수 있어요" />
               ) : (
                 <CategoryDonut
@@ -405,7 +448,9 @@ export function Report() {
                 </span>
               </div>
               <div className="report__chart-area">
-                {isEmpty ? (
+                {loading ? (
+                  <ChartEmptyState message="불러오는 중…" />
+                ) : isEmpty ? (
                   <ChartEmptyState />
                 ) : (
                   <WeeklyBarChart data={weeklyData} goal={goal} stats={weeklyStats} />
@@ -415,7 +460,9 @@ export function Report() {
 
             {/* Category donut */}
             <Card>
-              {isEmpty ? (
+              {loading ? (
+                <ChartEmptyState message="불러오는 중…" />
+              ) : isEmpty ? (
                 <ChartEmptyState message="음료를 기록하면 비율을 볼 수 있어요" />
               ) : (
                 <CategoryDonut

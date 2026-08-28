@@ -17,15 +17,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // 초기 세션 확인
-    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
-      if (!authUser) {
-        setLoading(false);
-        return;
-      }
-      ensureProfile(authUser.id, authUser.user_metadata)
-        .then((profile) => setUser(profile))
-        .finally(() => setLoading(false));
-    });
+    supabase.auth
+      .getUser()
+      .then(({ data: { user: authUser } }) =>
+        authUser ? ensureProfile(authUser.id, authUser.user_metadata) : null,
+      )
+      .then((profile) => setUser(profile))
+      .catch((err) => {
+        console.error('[AuthContext] 초기 세션 확인 실패:', err);
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
 
     // auth 상태 변화 구독 (INITIAL_SESSION은 위의 getUser에서 처리하므로 제외)
     const {

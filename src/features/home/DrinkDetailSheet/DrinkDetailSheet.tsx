@@ -19,7 +19,7 @@ interface DrinkDetailSheetProps {
   open: boolean;
   onClose: () => void;
   categoryId: string;
-  onSubmit: (categoryId: string, amount: number) => void;
+  onSubmit: (categoryId: string, amount: number, time: string) => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -59,6 +59,8 @@ export function DrinkDetailSheet({
   const [time, setTime] = useState(currentTimeStr);
   const [memo, setMemo] = useState('');
   const [editOpen, setEditOpen] = useState(false);
+  // showPicker 미지원 브라우저에서는 시간 입력을 그대로 노출한다
+  const [timeInputVisible, setTimeInputVisible] = useState(false);
 
   // Reset state when opened
   useEffect(() => {
@@ -71,6 +73,7 @@ export function DrinkDetailSheet({
       setAmount(sizes[defaultIdx]?.ml ?? 355);
       setTime(currentTimeStr());
       setMemo('');
+      setTimeInputVisible(false);
     }
   }, [open, categoryId]);
 
@@ -90,6 +93,11 @@ export function DrinkDetailSheet({
     return () => el.removeEventListener('close', handler);
   }, [onClose]);
 
+  // 폴백으로 노출된 시간 입력에 포커스를 옮긴다 (렌더 후에야 실제로 보이므로 이펙트에서)
+  useEffect(() => {
+    if (timeInputVisible) timeInputRef.current?.focus();
+  }, [timeInputVisible]);
+
   const effectiveMl = calcEffectiveMl(amount, factor);
   const factorPct = Math.round(factor * 100);
   const caffeineMg = calcCaffeineMg(selectedSubType, categoryId, amount);
@@ -101,8 +109,18 @@ export function DrinkDetailSheet({
   };
 
   const handleSubmit = () => {
-    onSubmit(categoryId, amount);
+    onSubmit(categoryId, amount, time);
     onClose();
+  };
+
+  const openTimePicker = () => {
+    const el = timeInputRef.current;
+    if (!el) return;
+    if (typeof el.showPicker === 'function') {
+      el.showPicker();
+      return;
+    }
+    setTimeInputVisible(true);
   };
 
   const handleSubTypesSaved = () => {
@@ -259,21 +277,28 @@ export function DrinkDetailSheet({
             <div className="drink-detail__field">
               <span className="drink-detail__field-label">기록 시간</span>
               <div className="drink-detail__time-wrap">
-                <span className="drink-detail__time-value">{time}</span>
-                <button
-                  type="button"
-                  className="drink-detail__time-change"
-                  onClick={() => timeInputRef.current?.showPicker()}
-                >
-                  변경
-                </button>
+                {!timeInputVisible && (
+                  <>
+                    <span className="drink-detail__time-value">{time}</span>
+                    <button
+                      type="button"
+                      className="drink-detail__time-change"
+                      onClick={openTimePicker}
+                    >
+                      변경
+                    </button>
+                  </>
+                )}
                 <input
                   ref={timeInputRef}
                   type="time"
-                  className="drink-detail__time-hidden"
+                  className={
+                    timeInputVisible ? 'drink-detail__time-input' : 'drink-detail__time-hidden'
+                  }
+                  aria-label="기록 시간"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  tabIndex={-1}
+                  tabIndex={timeInputVisible ? 0 : -1}
                 />
               </div>
             </div>

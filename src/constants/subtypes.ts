@@ -102,14 +102,37 @@ export function calcExtraWaterMl(caffeineMg: number): number {
 
 const STORAGE_KEY = 'water-tracker-subtypes-v3';
 
+/** 저장된 값이 실제로 SubTypeItem 배열인지 확인한다 (스키마가 바뀐 이전 버전 값 방어) */
+function isSubTypeArray(value: unknown): value is SubTypeItem[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        !!item &&
+        typeof item === 'object' &&
+        typeof (item as SubTypeItem).id === 'string' &&
+        typeof (item as SubTypeItem).label === 'string',
+    )
+  );
+}
+
 export function getSubTypes(categoryId: string): SubTypeItem[] {
   try {
     const stored = localStorage.getItem(`${STORAGE_KEY}-${categoryId}`);
-    if (stored) return JSON.parse(stored);
-  } catch { /* ignore parse errors */ }
+    if (stored) {
+      const parsed: unknown = JSON.parse(stored);
+      if (isSubTypeArray(parsed)) return parsed;
+    }
+  } catch { /* 파싱 실패·스토리지 접근 불가 시 기본값 사용 */ }
   return DEFAULT_SUBTYPES[categoryId]?.map((item) => ({ ...item })) ?? [];
 }
 
-export function saveSubTypes(categoryId: string, items: SubTypeItem[]): void {
-  localStorage.setItem(`${STORAGE_KEY}-${categoryId}`, JSON.stringify(items));
+/** 저장 성공 여부를 반환한다 (용량 초과·프라이빗 모드에서 실패할 수 있음) */
+export function saveSubTypes(categoryId: string, items: SubTypeItem[]): boolean {
+  try {
+    localStorage.setItem(`${STORAGE_KEY}-${categoryId}`, JSON.stringify(items));
+    return true;
+  } catch {
+    return false;
+  }
 }

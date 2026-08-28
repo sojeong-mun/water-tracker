@@ -24,8 +24,8 @@ export interface SignupPayload {
 }
 
 interface SignupFormProps {
-  onSubmit: (payload: SignupPayload) => void;
-  onSocialLogin?: (provider: 'google' | 'kakao') => void;
+  onSubmit: (payload: SignupPayload) => void | Promise<void>;
+  onSocialLogin?: (provider: 'google' | 'kakao') => void | Promise<void>;
   onNavigateLogin?: () => void;
 }
 
@@ -60,6 +60,7 @@ export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupF
   const [nickname, setNickname] = useState('');
   const [weightStr, setWeightStr] = useState('');
   const [consents, setConsents] = useState<Record<string, boolean>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const emailValid = EMAIL_RE.test(email);
   const strength = useMemo(() => calcStrength(password), [password]);
@@ -76,16 +77,31 @@ export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupF
 
   const canSubmit = fieldsValid && allRequiredConsented(consentItems, consents);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
-    onSubmit({
-      email,
-      password,
-      nickname: nickname.trim(),
-      weightKg,
-      marketingConsent: consents['marketing'] ?? false,
-    });
+    if (!canSubmit || submitting) return;
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        email,
+        password,
+        nickname: nickname.trim(),
+        weightKg,
+        marketingConsent: consents['marketing'] ?? false,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSocial = async (provider: 'google' | 'kakao') => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onSocialLogin?.(provider);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -197,15 +213,20 @@ export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupF
       />
 
       {/* 제출 */}
-      <Button type="submit" variant="primary" fullWidth disabled={!canSubmit}>
-        가입하기
+      <Button type="submit" variant="primary" fullWidth disabled={!canSubmit || submitting}>
+        {submitting ? '가입 중…' : '가입하기'}
       </Button>
 
       <Divider label="또는" />
 
       {/* 소셜 가입 */}
       <div className="signup-form__social">
-        <SocialButton provider="google" label="Google로 가입" onClick={() => onSocialLogin?.('google')} />
+        <SocialButton
+          provider="google"
+          label="Google로 가입"
+          disabled={submitting}
+          onClick={() => handleSocial('google')}
+        />
         {/* TODO: 카카오 비즈 앱 등록 후 활성화 */}
         {/* <SocialButton provider="kakao" label="카카오로 가입" onClick={() => onSocialLogin?.('kakao')} /> */}
       </div>

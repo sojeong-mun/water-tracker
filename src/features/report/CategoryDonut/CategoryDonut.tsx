@@ -33,14 +33,19 @@ export function CategoryDonut({ title, data, displayMode = 'ml', waterPct }: Cat
 
   return (
     <div className="cat-donut">
-      <div className="cat-donut__ring" style={{ background: gradient }}>
+      <div
+        className="cat-donut__ring"
+        style={{ background: gradient }}
+        role="img"
+        aria-label={`카테고리 비중. 순수 물 ${waterPct}%`}
+      >
         <div className="cat-donut__hole">
           <span className="cat-donut__center-pct">{waterPct}%</span>
           <span className="cat-donut__center-label">순수 물</span>
         </div>
       </div>
       <div className="cat-donut__right">
-        <h3 className="cat-donut__title">{title}</h3>
+        <h2 className="cat-donut__title">{title}</h2>
         <div className="cat-donut__legend">
           {sorted.map((s) => {
             const pct = Math.round((s.amount / total) * 100);

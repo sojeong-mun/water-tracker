@@ -32,7 +32,7 @@ export async function signIn(email: string, password: string): Promise<UserProfi
 export async function signUp(
   email: string,
   password: string,
-  metadata: { nickname: string; weightKg: number | null },
+  metadata: { nickname: string; weightKg: number | null; marketingConsent: boolean },
 ): Promise<void> {
   const { error } = await supabase.auth.signUp({
     email,
@@ -41,6 +41,9 @@ export async function signUp(
       data: {
         nickname: metadata.nickname,
         weight_kg: metadata.weightKg,
+        // 동의 이력은 profiles에 컬럼이 없어 auth 메타데이터에 남긴다
+        marketing_consent: metadata.marketingConsent,
+        marketing_consent_at: new Date().toISOString(),
       },
       emailRedirectTo: `${window.location.origin}/auth/callback`,
     },

@@ -8,6 +8,8 @@ import { BottomSheet } from '../components/BottomSheet/BottomSheet';
 import { TextField } from '../components/TextField/TextField';
 import { Button } from '../components/Button/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
+import { InfoBanner } from '../components/InfoBanner/InfoBanner';
+import { AlertCircleIcon } from '../components/icons/AlertCircleIcon';
 import { ProfileHeroCard } from '../features/my/components/ProfileHeroCard/ProfileHeroCard';
 import { BadgeGrid } from '../features/my/components/BadgeGrid/BadgeGrid';
 import { GoalSettingCard } from '../features/my/components/GoalSettingCard/GoalSettingCard';
@@ -19,6 +21,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { updateProfile, calcDailyGoal } from '../services/profileService';
 import { getBadges } from '../services/badgeService';
 import { signOut } from '../services/authService';
+import {
+  isNotificationSupported,
+  requestNotificationPermission,
+} from '../services/notificationService';
 import { supabase } from '../services/supabaseClient';
 import type { Badge } from '../types';
 import './MyPage.css';
@@ -39,7 +45,7 @@ type EditSheet = null | 'weight' | 'wake' | 'sleep' | 'notiStart' | 'notiEnd' | 
 const INTERVAL_OPTIONS = [15, 30, 60, 120];
 
 export function MyPage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, loading } = useAuth();
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 900px)');
 
@@ -47,11 +53,20 @@ export function MyPage() {
   const [activeSheet, setActiveSheet] = useState<EditSheet>(null);
   const [editValue, setEditValue] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // 배지 로드
   useEffect(() => {
     if (!user) return;
-    getBadges(user.userId).then(setBadges).catch(console.error);
+    let cancelled = false;
+    getBadges(user.userId)
+      .then((list) => {
+        if (!cancelled) setBadges(list);
+      })
+      .catch((err) => console.error('배지 조회 실패:', err));
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const badgeCounts = countBadges(badges);
@@ -66,9 +81,12 @@ export function MyPage() {
       try {
         const updated = await updateProfile(user.userId, updates);
         setUser(updated);
-      } catch {
-        // 롤백
+        setNotice(null);
+      } catch (err) {
+        // 롤백. 조용히 되돌리면 저장된 것으로 오해하므로 반드시 알린다
+        console.error('프로필 저장 실패:', err);
         setUser(prev);
+        setNotice('설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     },
     [user, setUser],
@@ -93,10 +111,24 @@ export function MyPage() {
     [saveProfile],
   );
 
-  // 알림 토글
+  // 알림 토글. 권한 요청은 사용자의 클릭 안에서만 가능하므로 여기서 처리한다
   const handleNotiToggle = useCallback(
-    (enabled: boolean) => {
-      saveProfile({ notiEnabled: enabled });
+    async (enabled: boolean) => {
+      if (!enabled) {
+        saveProfile({ notiEnabled: false });
+        return;
+      }
+
+      if (!isNotificationSupported()) {
+        setNotice('이 브라우저는 알림을 지원하지 않아요.');
+        return;
+      }
+
+      const granted = await requestNotificationPermission();
+      saveProfile({ notiEnabled: true });
+      setNotice(
+        granted ? null : '브라우저에서 알림이 차단돼 있어요. 사이트 권한을 허용해 주세요.',
+      );
     },
     [saveProfile],
   );
@@ -113,7 +145,10 @@ export function MyPage() {
     switch (activeSheet) {
       case 'weight': {
         const w = parseFloat(editValue);
-        if (isNaN(w) || w <= 0) return;
+        if (isNaN(w) || w <= 0) {
+          setNotice('몸무게는 0보다 큰 숫자로 입력해 주세요.');
+          return;
+        }
         const updates: Record<string, unknown> = { weightKg: w };
         if (!user.goalIsManual) {
           (updates as Record<string, unknown>).dailyGoalMl = calcDailyGoal(w);
@@ -153,18 +188,38 @@ export function MyPage() {
   const handleDataReset = useCallback(async () => {
     if (!user) return;
     try {
-      await supabase.from('drink_logs').delete().eq('user_id', user.userId);
-      await supabase
+      const { error: logsError } = await supabase
+        .from('drink_logs')
+        .delete()
+        .eq('user_id', user.userId);
+      if (logsError) throw new Error(logsError.message);
+
+      const { error: badgesError } = await supabase
         .from('badges')
         .update({ achieved: false, achieved_at: null })
         .eq('user_id', user.userId);
-      getBadges(user.userId).then(setBadges);
+      if (badgesError) throw new Error(badgesError.message);
+
+      setBadges(await getBadges(user.userId));
+      setNotice(null);
     } catch (err) {
       console.error('데이터 초기화 실패:', err);
+      setNotice('데이터를 초기화하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }, [user]);
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <AppShell active="my">
+        <div className="mypage">
+          <h1 className="mypage__title">내정보</h1>
+          <p className="mypage__status">
+            {loading ? '불러오는 중…' : '프로필을 불러오지 못했어요.'}
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const sheetTitle: Record<string, string> = {
     weight: '몸무게 수정',
@@ -221,6 +276,12 @@ export function MyPage() {
     <AppShell active="my">
       <div className="mypage">
         <h1 className="mypage__title">내정보</h1>
+
+        {notice && (
+          <InfoBanner icon={<AlertCircleIcon size={16} />} role="status">
+            {notice}
+          </InfoBanner>
+        )}
 
         {/* 프로필 요약 */}
         <ProfileHeroCard

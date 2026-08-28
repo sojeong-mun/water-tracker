@@ -32,3 +32,8 @@
   font-weight: 700;
   color: var(--color-text);
 }
+
+.date-stepper__arrow:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

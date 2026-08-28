@@ -5,6 +5,7 @@ import { Card } from '../components/Card/Card';
 import { SectionTitle } from '../components/SectionTitle/SectionTitle';
 import { Modal } from '../components/Modal/Modal';
 import { BottomSheet } from '../components/BottomSheet/BottomSheet';
+import { InfoBanner } from '../components/InfoBanner/InfoBanner';
 import { CupGauge } from '../features/home/CupGauge/CupGauge';
 import { QuickAddGrid } from '../features/home/QuickAddGrid/QuickAddGrid';
 import { ManualEntryButton } from '../features/home/ManualEntryButton/ManualEntryButton';
@@ -15,9 +16,10 @@ import { StatChip } from '../features/home/StatChip/StatChip';
 import { GoalCompleteModal } from '../features/home/GoalCompleteModal/GoalCompleteModal';
 import { DrinkDetailSheet } from '../features/home/DrinkDetailSheet/DrinkDetailSheet';
 import { DropletIcon } from '../components/icons/DropletIcon';
+import { AlertCircleIcon } from '../components/icons/AlertCircleIcon';
 import { useAuth } from '../contexts/AuthContext';
 import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
-import { getStreak, checkAndUpdateBadges, getFirstLogCategory } from '../services/badgeService';
+import { getStreak, syncBadges, getFirstLogCategory } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
 import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
@@ -34,8 +36,19 @@ function hasFinalConsonant(str: string): boolean {
   return (last - 0xAC00) % 28 !== 0;
 }
 
+/**
+ * 'HH:mm' 24시간 표기.
+ * toLocaleTimeString('ko-KR', { hour12: false })은 자정을 "24:05"로 반환해
+ * 정렬·time 입력값을 모두 깨뜨리므로 직접 조립한다.
+ */
 function formatTime(date: Date): string {
-  return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 'YYYY-MM-DD' + 'HH:mm' → ISO 문자열. 시간이 유효하지 않으면 null */
+function toIsoAt(dateStr: string, time: string): string | null {
+  const d = new Date(`${dateStr}T${time}:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 function formatDate(date: Date): string {
@@ -66,19 +79,26 @@ function useMediaQuery(query: string): boolean {
 }
 
 function logToEntry(log: DrinkLog): EntryData {
-  const time = new Date(log.loggedAt);
   return {
     id: log.id,
     categoryId: log.categoryId,
     amount: log.amountMl,
-    time: formatTime(time),
+    time: formatTime(new Date(log.loggedAt)),
+    loggedAt: log.loggedAt,
   };
 }
+
+const byLoggedAt = (a: EntryData, b: EntryData) => a.loggedAt.localeCompare(b.loggedAt);
 
 export function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [entries, setEntries] = useState<EntryData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [showToast, setShowToast] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<EntryData | null>(null);
@@ -88,6 +108,8 @@ export function Home() {
   const [badgeQueue, setBadgeQueue] = useState<{ badge: Badge; description: string }[]>([]);
   const [activeBadgePopup, setActiveBadgePopup] = useState<{ badge: Badge; description: string } | null>(null);
   const goalShownRef = useRef(false);
+  const prevTotalRef = useRef<number | null>(null);
+  const savingRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
   const baseGoal = user?.dailyGoalMl ?? 2000;
@@ -120,45 +142,80 @@ export function Home() {
     }
   }, [activeBadgePopup, badgeQueue]);
 
-  // 오늘 기록 조회
+  // 날짜가 바뀌면 축하 모달을 다시 띄울 수 있게 초기화
+  useEffect(() => {
+    goalShownRef.current = false;
+    prevTotalRef.current = null;
+  }, [today]);
+
+  // 오늘 기록 조회 (서버가 logged_at 오름차순으로 정렬해 내려준다)
   useEffect(() => {
     if (!user) return;
-    getDrinkLogsByDate(user.userId, today).then((logs) => {
-      setEntries(logs.map(logToEntry).sort((a, b) => a.time.localeCompare(b.time)));
-    });
-  }, [user, today]);
+    let cancelled = false;
+    setLoading(true);
+    getDrinkLogsByDate(user.userId, today)
+      .then((logs) => {
+        if (cancelled) return;
+        setEntries(logs.map(logToEntry));
+        setLoadError(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('오늘 기록 조회 실패:', err);
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, today, reloadKey]);
 
   // 연속 달성일 조회
   useEffect(() => {
     if (!user) return;
-    getStreak(user.userId).then(setStreak);
-  }, [user]);
+    let cancelled = false;
+    getStreak(user.userId)
+      .then((value) => {
+        if (!cancelled) setStreak(value);
+      })
+      .catch((err) => console.error('연속 달성일 조회 실패:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [user, reloadKey]);
+
+  // 목표 달성 판정. 콜백 안에서 하면 goal이 생성 시점 값으로 고정되므로 이펙트에서 최신 값으로 본다
+  useEffect(() => {
+    if (loading) return;
+    const prev = prevTotalRef.current;
+    prevTotalRef.current = total;
+    if (prev === null) return; // 첫 로드는 판정하지 않는다
+    if (prev < goal && total >= goal && !goalShownRef.current) {
+      goalShownRef.current = true;
+      setGoalModalOpen(true);
+    }
+  }, [loading, total, goal]);
 
   const addEntry = useCallback(
-    async (categoryId: string, amount: number) => {
-      if (!user) return;
+    async (categoryId: string, amount: number, loggedAt?: string) => {
+      if (!user || savingRef.current) return;
+      savingRef.current = true;
+      setSaving(true);
       try {
         const cat = getCategoryById(categoryId);
         const factor = cat?.factor ?? 1;
         const effectiveMl = calcEffectiveMl(amount, factor);
 
-        const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl);
-        setEntries((prev) => {
-          const updated = [...prev, logToEntry(log)].sort((a, b) => a.time.localeCompare(b.time));
-          const newTotal = updated.reduce((s, e) => s + e.amount, 0);
-          const oldTotal = prev.reduce((s, e) => s + e.amount, 0);
-          if (newTotal >= goal && oldTotal < goal && !goalShownRef.current) {
-            goalShownRef.current = true;
-            setGoalModalOpen(true);
-          }
-          return updated;
-        });
+        const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl, loggedAt);
+        setEntries((prev) => [...prev, logToEntry(log)].sort(byLoggedAt));
+        setActionError(null);
 
-        // streak 갱신
-        getStreak(user.userId).then(setStreak);
+        // 배지 판정과 연속일 계산이 같은 집계를 쓰므로 한 번에 받는다
+        const { streak: nextStreak, newBadges } = await syncBadges(user.userId);
+        setStreak(nextStreak);
 
-        // 배지 달성 체크
-        const newBadges = await checkAndUpdateBadges(user.userId);
         if (newBadges.length > 0) {
           const popups: { badge: Badge; description: string }[] = [];
           for (const b of newBadges) {
@@ -178,6 +235,10 @@ export function Home() {
         }
       } catch (err) {
         console.error('기록 추가 실패:', err);
+        setActionError('기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
       }
     },
     [user],
@@ -187,12 +248,15 @@ export function Home() {
     async (id: string) => {
       if (!user) return;
       try {
-        await deleteDrinkLog(id);
+        await deleteDrinkLog(user.userId, id);
         setEntries((prev) => prev.filter((e) => e.id !== id));
-        // streak 갱신
-        getStreak(user.userId).then(setStreak);
+        setActionError(null);
+        getStreak(user.userId)
+          .then(setStreak)
+          .catch((err) => console.error('연속 달성일 조회 실패:', err));
       } catch (err) {
         console.error('기록 삭제 실패:', err);
+        setActionError('기록을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     },
     [user],
@@ -209,13 +273,17 @@ export function Home() {
   const handleEditSubmit = useCallback(
     async (entryId: string, categoryId: string, amount: number, time: string) => {
       if (!user) return;
+
+      const loggedAt = toIsoAt(today, time);
+      if (!loggedAt) {
+        setActionError('시간을 다시 입력해 주세요.');
+        return;
+      }
+
       try {
         const cat = getCategoryById(categoryId);
         const factor = cat?.factor ?? 1;
         const effectiveMl = calcEffectiveMl(amount, factor);
-
-        // time(HH:mm)을 오늘 날짜 기준 ISO 문자열로 변환
-        const loggedAt = new Date(`${today}T${time}:00`).toISOString();
 
         const updated = await updateDrinkLog(user.userId, entryId, {
           categoryId,
@@ -224,17 +292,18 @@ export function Home() {
           loggedAt,
         });
 
-        // DELETE+INSERT로 ID가 바뀌므로 기존 entryId를 새 레코드로 교체
+        // INSERT+DELETE로 ID가 바뀌므로 기존 entryId를 새 레코드로 교체
         const newEntry = logToEntry(updated);
-        setEntries((prev) =>
-          prev.map((e) => (e.id === entryId ? newEntry : e)).sort((a, b) => a.time.localeCompare(b.time)),
-        );
+        setEntries((prev) => prev.map((e) => (e.id === entryId ? newEntry : e)).sort(byLoggedAt));
         setEditingEntry(null);
+        setActionError(null);
 
-        // streak 갱신
-        getStreak(user.userId).then(setStreak);
+        getStreak(user.userId)
+          .then(setStreak)
+          .catch((err) => console.error('연속 달성일 조회 실패:', err));
       } catch (err) {
         console.error('기록 수정 실패:', err);
+        setActionError('기록을 수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     },
     [user, today],
@@ -252,10 +321,10 @@ export function Home() {
   );
 
   const handleDetailSubmit = useCallback(
-    (categoryId: string, amount: number) => {
-      addEntry(categoryId, amount);
+    (categoryId: string, amount: number, time: string) => {
+      addEntry(categoryId, amount, toIsoAt(today, time) ?? undefined);
     },
-    [addEntry],
+    [addEntry, today],
   );
 
   const handleManualSubmit = useCallback(
@@ -310,34 +379,59 @@ export function Home() {
           ) : null}
         </div>
 
+        {/* 조회 실패 / 저장 실패 안내 */}
+        {loadError && (
+          <InfoBanner icon={<AlertCircleIcon size={16} />} role="status">
+            기록을 불러오지 못했어요.{' '}
+            <button
+              type="button"
+              className="home__retry"
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
+              다시 시도
+            </button>
+          </InfoBanner>
+        )}
+        {actionError && (
+          <InfoBanner icon={<AlertCircleIcon size={16} />} role="status">
+            {actionError}
+          </InfoBanner>
+        )}
+
         {/* Gauge Card */}
         <Card>
           <div className={`home__gauge-card ${isMobile ? 'home__gauge-card--mobile' : ''}`}>
             <CupGauge current={total} goal={goal} size={isMobile ? 'lg' : 'sm'} />
             <div className="home__gauge-info">
-              <span className="home__pct">{pct}%</span>
-              <p className="home__gauge-desc">
-                목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
-              </p>
-              {caffeineExtraWater > 0 && (
-                <div className="home__caffeine-extra">
-                  <span className="home__caffeine-extra-icon">☕</span>
-                  <span>
-                    카페인 {todayCaffeineMg}mg 섭취 · 물 <strong>+{caffeineExtraWater} ml</strong> 목표 추가
-                  </span>
-                </div>
+              {loading ? (
+                <p className="home__loading">오늘 기록을 불러오는 중…</p>
+              ) : (
+                <>
+                  <span className="home__pct">{pct}%</span>
+                  <p className="home__gauge-desc">
+                    목표까지 <b>{remaining.toLocaleString()} ml</b> 남았어요
+                  </p>
+                  {caffeineExtraWater > 0 && (
+                    <div className="home__caffeine-extra">
+                      <span className="home__caffeine-extra-icon">☕</span>
+                      <span>
+                        카페인 {todayCaffeineMg}mg 섭취 · 물 <strong>+{caffeineExtraWater} ml</strong> 목표 추가
+                      </span>
+                    </div>
+                  )}
+                  <div className="home__stat-combined">
+                    <span className="home__stat-combined-item">
+                      <span className="home__stat-combined-label">연속 달성</span>
+                      <span className="home__stat-combined-value">{streak}일</span>
+                    </span>
+                    <span className="home__stat-combined-divider" />
+                    <span className="home__stat-combined-item">
+                      <span className="home__stat-combined-label">오늘 기록</span>
+                      <span className="home__stat-combined-value">{entries.length}회</span>
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="home__stat-combined">
-                <span className="home__stat-combined-item">
-                  <span className="home__stat-combined-label">연속 달성</span>
-                  <span className="home__stat-combined-value">{streak}일</span>
-                </span>
-                <span className="home__stat-combined-divider" />
-                <span className="home__stat-combined-item">
-                  <span className="home__stat-combined-label">오늘 기록</span>
-                  <span className="home__stat-combined-value">{entries.length}회</span>
-                </span>
-              </div>
             </div>
           </div>
         </Card>
@@ -345,12 +439,12 @@ export function Home() {
         {/* Quick Add */}
         <div className="home__quick-section">
           <SectionTitle>빠른 기록</SectionTitle>
-          <QuickAddGrid onAdd={handleQuickAdd} />
+          <QuickAddGrid onAdd={handleQuickAdd} disabled={saving} />
           <ManualEntryButton onClick={() => setSheetOpen(true)} />
         </div>
 
         {/* Entry List */}
-        {entries.length > 0 && (
+        {!loading && entries.length > 0 && (
           <div className="home__entry-section">
             <SectionTitle trailing={<span>{entries.length}건</span>}>오늘 기록</SectionTitle>
             <EntryList entries={entries} onEdit={handleEdit} onDelete={deleteEntry} />

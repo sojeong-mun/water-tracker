@@ -11,8 +11,8 @@ import { EyeOffIcon } from '../icons/EyeOffIcon';
 import './LoginForm.css';
 
 interface LoginFormProps {
-  onSubmit: (email: string, password: string, keepLoggedIn: boolean) => void;
-  onSocialLogin?: (provider: 'google' | 'kakao') => void;
+  onSubmit: (email: string, password: string, keepLoggedIn: boolean) => void | Promise<void>;
+  onSocialLogin?: (provider: 'google' | 'kakao') => void | Promise<void>;
   onNavigateSignUp?: () => void;
 }
 
@@ -21,12 +21,29 @@ export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFo
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [keepLoggedIn, setKeepLoggedIn] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const isValid = email.trim().length > 0 && password.length > 0;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (isValid) onSubmit(email, password, keepLoggedIn);
+    if (!isValid || submitting) return;
+    setSubmitting(true);
+    try {
+      await onSubmit(email, password, keepLoggedIn);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSocial = async (provider: 'google' | 'kakao') => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onSocialLogin?.(provider);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -73,14 +90,14 @@ export function LoginForm({ onSubmit, onSocialLogin, onNavigateSignUp }: LoginFo
         </a>
       </div>
 
-      <Button type="submit" variant="primary" fullWidth disabled={!isValid}>
-        로그인
+      <Button type="submit" variant="primary" fullWidth disabled={!isValid || submitting}>
+        {submitting ? '로그인 중…' : '로그인'}
       </Button>
 
       <Divider label="또는" />
 
       <div className="login-form__social">
-        <SocialButton provider="google" onClick={() => onSocialLogin?.('google')} />
+        <SocialButton provider="google" disabled={submitting} onClick={() => handleSocial('google')} />
         {/* TODO: 카카오 비즈 앱 등록 후 활성화 */}
         {/* <SocialButton provider="kakao" onClick={() => onSocialLogin?.('kakao')} /> */}
       </div>

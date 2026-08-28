@@ -5,6 +5,7 @@ import './QuickAddGrid.css';
 
 interface QuickAddGridProps {
   onAdd: (categoryId: string, amount: number) => void;
+  disabled?: boolean;
 }
 
 const quickItems = [
@@ -15,7 +16,7 @@ const quickItems = [
   { categoryId: 'drink', label: '음료', amount: 200 },
 ];
 
-export function QuickAddGrid({ onAdd }: QuickAddGridProps) {
+export function QuickAddGrid({ onAdd, disabled = false }: QuickAddGridProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   return (
@@ -32,6 +33,7 @@ export function QuickAddGrid({ onAdd }: QuickAddGridProps) {
             tintVar={cat.tintVar}
             iconVar={cat.iconVar}
             lineVar={cat.lineVar}
+            disabled={disabled}
             onClick={() => {
               setActiveIndex(i);
               onAdd(item.categoryId, item.amount);

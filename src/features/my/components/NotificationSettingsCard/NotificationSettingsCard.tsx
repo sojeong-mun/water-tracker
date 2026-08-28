@@ -28,7 +28,9 @@ export function NotificationSettingsCard({
 }: NotificationSettingsCardProps) {
   return (
     <Card>
-      <SectionTitle trailing={<Switch checked={enabled} onChange={onToggle} />}>
+      <SectionTitle
+        trailing={<Switch checked={enabled} onChange={onToggle} ariaLabel="인앱 알림 사용" />}
+      >
         인앱 알림
       </SectionTitle>
 

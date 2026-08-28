@@ -11,6 +11,7 @@ interface QuickAddButtonProps {
   lineVar: string;
   onClick: () => void;
   ariaLabel: string;
+  disabled?: boolean;
 }
 
 export function QuickAddButton({
@@ -23,6 +24,7 @@ export function QuickAddButton({
   lineVar,
   onClick,
   ariaLabel,
+  disabled = false,
 }: QuickAddButtonProps) {
   const isSolid = variant === 'solid';
   const style: React.CSSProperties = isSolid
@@ -47,6 +49,7 @@ export function QuickAddButton({
       className="quick-add-btn"
       style={style}
       onClick={onClick}
+      disabled={disabled}
       aria-label={ariaLabel}
     >
       <span className="quick-add-btn__icon" style={iconStyle}>

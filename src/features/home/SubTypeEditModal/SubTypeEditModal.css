@@ -336,3 +336,13 @@
 .subtype-edit__btn--save:hover {
   background: var(--color-accent-hover);
 }
+
+.subtype-edit__icon-btn:focus-visible,
+.subtype-edit__btn:focus-visible,
+.subtype-edit__add-btn:focus-visible,
+.subtype-edit__reset-btn:focus-visible,
+.subtype-edit__close:focus-visible,
+.subtype-edit__undo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

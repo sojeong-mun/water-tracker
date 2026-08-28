@@ -17,10 +17,13 @@ export interface HourlyChartProps {
 
 export function HourlyChart({ data, stats }: HourlyChartProps) {
   const maxAmount = Math.max(...data.map((d) => d.amount), 1);
+  const summary = `시간대별 섭취량. ${data
+    .map((d) => `${d.hour}시 ${d.amount}ml`)
+    .join(', ')}`;
 
   return (
     <div className="hourly-chart">
-      <div className="hourly-chart__bars">
+      <div className="hourly-chart__bars" role="img" aria-label={summary}>
         {data.map((d) => {
           const heightPct = (d.amount / maxAmount) * 100;
           return (

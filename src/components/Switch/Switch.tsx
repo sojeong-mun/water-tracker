@@ -5,10 +5,12 @@ interface SwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label?: string;
+  /** 라벨을 화면에 그리지 않을 때 쓰는 접근성 이름 */
+  ariaLabel?: string;
   disabled?: boolean;
 }
 
-export function Switch({ checked, onChange, label, disabled = false }: SwitchProps) {
+export function Switch({ checked, onChange, label, ariaLabel, disabled = false }: SwitchProps) {
   const id = useId();
 
   return (
@@ -23,7 +25,7 @@ export function Switch({ checked, onChange, label, disabled = false }: SwitchPro
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-label={ariaLabel ?? label}
         disabled={disabled}
         className={`switch ${checked ? 'switch--on' : ''}`}
         onClick={() => onChange(!checked)}

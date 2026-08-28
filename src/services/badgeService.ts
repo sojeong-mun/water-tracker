@@ -24,20 +24,26 @@ function diffDays(a: string, b: string): number {
   return Math.round((da.getTime() - db.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-/** 연속 달성일(streak)을 조회한다 */
-export async function getStreak(userId: string): Promise<number> {
-  const { data: logs } = await supabase
-    .from('drink_logs')
-    .select('log_date, amount_ml')
-    .eq('user_id', userId);
+interface DailyStats {
+  streak: number;
+  totalDays: number;
+  dailyGoalAchieved: boolean;
+  totalLogs: number;
+}
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('daily_goal_ml')
-    .eq('user_id', userId)
-    .single();
+/**
+ * 배지·연속일 판정에 필요한 통계를 한 번에 계산한다.
+ * getStreak과 배지 판정이 같은 집계를 쓰므로, 기록 1건마다 전체 로그를 두 번 받지 않도록 묶었다.
+ */
+async function loadDailyStats(userId: string): Promise<DailyStats | null> {
+  const [logsRes, profileRes] = await Promise.all([
+    supabase.from('drink_logs').select('log_date, amount_ml').eq('user_id', userId),
+    supabase.from('profiles').select('daily_goal_ml').eq('user_id', userId).single(),
+  ]);
 
-  if (!logs || !profile) return 0;
+  const logs = logsRes.data;
+  const profile = profileRes.data;
+  if (!logs || !profile) return null;
 
   const dailyTotals = new Map<string, number>();
   for (const log of logs) {
@@ -51,21 +57,33 @@ export async function getStreak(userId: string): Promise<number> {
     .map(([date]) => date)
     .sort();
 
-  if (achievedDates.length === 0) return 0;
-
   const today = toLocalDateStr();
-  const lastAchieved = achievedDates[achievedDates.length - 1];
-  const gap = diffDays(today, lastAchieved);
 
-  // 마지막 달성일이 오늘도 어제도 아니면 연속 끊김
-  if (gap > 1) return 0;
-
-  let streak = 1;
-  for (let i = achievedDates.length - 1; i > 0; i--) {
-    if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
-    else break;
+  let streak = 0;
+  if (achievedDates.length > 0) {
+    const lastAchieved = achievedDates[achievedDates.length - 1];
+    // 마지막 달성일이 오늘도 어제도 아니면 연속 끊김
+    if (diffDays(today, lastAchieved) <= 1) {
+      streak = 1;
+      for (let i = achievedDates.length - 1; i > 0; i--) {
+        if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
+        else break;
+      }
+    }
   }
-  return streak;
+
+  return {
+    streak,
+    totalDays: achievedDates.length,
+    dailyGoalAchieved: (dailyTotals.get(today) ?? 0) >= goalMl,
+    totalLogs: logs.length,
+  };
+}
+
+/** 연속 달성일(streak)을 조회한다 */
+export async function getStreak(userId: string): Promise<number> {
+  const stats = await loadDailyStats(userId);
+  return stats?.streak ?? 0;
 }
 
 /** 사용자의 첫 번째 기록 카테고리를 반환한다 */
@@ -80,89 +98,46 @@ export async function getFirstLogCategory(userId: string): Promise<string | null
   return data?.category_id ?? null;
 }
 
-/** 배지 달성 조건을 확인하고 갱신한다 */
-export async function checkAndUpdateBadges(userId: string): Promise<Badge[]> {
-  // 미달성 배지만 조회
-  const { data: pending, error: fetchError } = await supabase
-    .from('badges')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('achieved', false);
-  if (fetchError) throw new Error(fetchError.message);
-  if (!pending || pending.length === 0) return [];
+/**
+ * 배지 달성 조건을 확인해 갱신하고, 함께 계산한 연속 달성일을 돌려준다.
+ * 통계를 한 번만 조회하므로 호출부에서 getStreak을 따로 부를 필요가 없다.
+ */
+export async function syncBadges(
+  userId: string,
+): Promise<{ streak: number; newBadges: Badge[] }> {
+  const [pendingRes, stats] = await Promise.all([
+    supabase.from('badges').select('*').eq('user_id', userId).eq('achieved', false),
+    loadDailyStats(userId),
+  ]);
 
-  // 통계 조회: 오늘 목표 달성 여부, 연속일, 총 기록일
-  const { data: logs } = await supabase
-    .from('drink_logs')
-    .select('log_date, amount_ml, category_id')
-    .eq('user_id', userId);
+  if (pendingRes.error) throw new Error(pendingRes.error.message);
+  if (!stats) return { streak: 0, newBadges: [] };
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('daily_goal_ml')
-    .eq('user_id', userId)
-    .single();
+  const pending = pendingRes.data ?? [];
+  if (pending.length === 0) return { streak: stats.streak, newBadges: [] };
 
-  if (!logs || !profile) return [];
-
-  // 전체 기록 수 (first_log 판정용)
-  const totalLogs = logs.length;
-
-  // 날짜별 섭취량 합산
-  const dailyTotals = new Map<string, number>();
-  for (const log of logs) {
-    const date = log.log_date as string;
-    dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + (log.amount_ml as number));
-  }
-
-  const goalMl = profile.daily_goal_ml as number;
-  const achievedDates = [...dailyTotals.entries()]
-    .filter(([, total]) => total >= goalMl)
-    .map(([date]) => date)
-    .sort();
-
-  const totalDays = achievedDates.length;
-
-  // 연속 달성일 계산
-  let streak = 0;
-  if (achievedDates.length > 0) {
-    const today = toLocalDateStr();
-    const lastAchieved = achievedDates[achievedDates.length - 1];
-    const gap = diffDays(today, lastAchieved);
-    if (gap <= 1) {
-      streak = 1;
-      for (let i = achievedDates.length - 1; i > 0; i--) {
-        if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
-        else break;
-      }
-    }
-  }
-
-  // 오늘 목표 달성 여부
-  const today = toLocalDateStr();
-  const todayTotal = dailyTotals.get(today) ?? 0;
-  const dailyGoalAchieved = todayTotal >= goalMl;
-
-  const stats: Record<string, number> = {
-    daily_goal: dailyGoalAchieved ? 1 : 0,
-    streak,
-    total_days: totalDays,
-    first_log: totalLogs,
+  const statMap: Record<string, number> = {
+    daily_goal: stats.dailyGoalAchieved ? 1 : 0,
+    streak: stats.streak,
+    total_days: stats.totalDays,
+    first_log: stats.totalLogs,
   };
-  const nowIso = new Date().toISOString();
-  const newlyAchieved: Badge[] = [];
 
-  for (const badge of pending) {
-    const type = badge.condition_type as string;
-    const value = badge.condition_value as number;
-    if ((stats[type] ?? 0) >= value) {
-      await supabase
-        .from('badges')
-        .update({ achieved: true, achieved_at: nowIso })
-        .eq('id', badge.id);
-      newlyAchieved.push(toBadge({ ...badge, achieved: true, achieved_at: nowIso }));
-    }
+  const nowIso = new Date().toISOString();
+  const achieved = pending.filter(
+    (badge) => (statMap[badge.condition_type as string] ?? 0) >= (badge.condition_value as number),
+  );
+
+  if (achieved.length > 0) {
+    await Promise.all(
+      achieved.map((badge) =>
+        supabase.from('badges').update({ achieved: true, achieved_at: nowIso }).eq('id', badge.id),
+      ),
+    );
   }
 
-  return newlyAchieved;
+  return {
+    streak: stats.streak,
+    newBadges: achieved.map((badge) => toBadge({ ...badge, achieved: true, achieved_at: nowIso })),
+  };
 }

@@ -8,7 +8,10 @@ export interface EntryData {
   id: string;
   categoryId: string;
   amount: number;
+  /** 화면 표시용 'HH:mm' */
   time: string;
+  /** 정렬 기준. 표시 문자열로 정렬하면 자정 기록의 순서가 뒤집힌다 */
+  loggedAt: string;
 }
 
 interface EntryListProps {
@@ -23,11 +26,11 @@ export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
   }
 
   return (
-    <div className="entry-list">
+    <ul className="entry-list">
       {entries.map((entry) => {
         const cat = getCategoryById(entry.categoryId);
         return (
-          <div key={entry.id} className="entry-item">
+          <li key={entry.id} className="entry-item">
             <span
               className="entry-item__chip"
               style={{
@@ -57,9 +60,9 @@ export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
                 </button>
               )}
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
