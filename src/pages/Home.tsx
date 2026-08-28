@@ -292,7 +292,6 @@ export function Home() {
           loggedAt,
         });
 
-        // INSERT+DELETE로 ID가 바뀌므로 기존 entryId를 새 레코드로 교체
         const newEntry = logToEntry(updated);
         setEntries((prev) => prev.map((e) => (e.id === entryId ? newEntry : e)).sort(byLoggedAt));
         setEditingEntry(null);

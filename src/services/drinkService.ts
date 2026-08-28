@@ -47,48 +47,29 @@ export async function getDrinkLogsByDate(userId: string, date: string): Promise<
 /**
  * 음료 섭취 기록을 수정한다.
  *
- * RLS UPDATE 정책이 없어 INSERT + DELETE로 대체한다. DELETE를 먼저 하면 INSERT 실패 시
- * 기록이 복구 불가능하게 사라지므로 순서를 뒤집고, DELETE가 실패하면 방금 넣은 행을 되돌려
- * 중복을 막는다. 근본 해결은 drink_logs에 UPDATE 정책을 추가하고 일반 update로 돌리는 것.
+ * log_date는 갱신하지 않는다. 시각만 바꿨는데 날짜가 넘어가면 그 기록이 오늘 목록에서
+ * 사라져 사용자가 삭제된 것으로 오해하기 때문이다. 기록이 속한 날짜는 최초 기록 시점을 따른다.
  */
 export async function updateDrinkLog(
   userId: string,
   logId: string,
   updates: { categoryId: string; amountMl: number; effectiveMl: number; loggedAt: string },
 ): Promise<DrinkLog> {
-  const { data: existing, error: fetchError } = await supabase
+  const { data, error } = await supabase
     .from('drink_logs')
-    .select('log_date')
-    .eq('id', logId)
-    .eq('user_id', userId)
-    .single();
-  if (fetchError || !existing) throw new Error(fetchError?.message ?? '기존 기록 조회 실패');
-
-  const { data: inserted, error: insertError } = await supabase
-    .from('drink_logs')
-    .insert({
-      user_id: userId,
+    .update({
       category_id: updates.categoryId,
       amount_ml: updates.amountMl,
       effective_ml: updates.effectiveMl,
       logged_at: updates.loggedAt,
-      log_date: existing.log_date,
     })
+    .eq('id', logId)
+    .eq('user_id', userId)
     .select()
     .single();
-  if (insertError || !inserted) throw new Error(insertError?.message ?? '기록 수정 실패');
+  if (error || !data) throw new Error(error?.message ?? '기록 수정 실패');
 
-  const { error: deleteError } = await supabase
-    .from('drink_logs')
-    .delete()
-    .eq('id', logId)
-    .eq('user_id', userId);
-  if (deleteError) {
-    await supabase.from('drink_logs').delete().eq('id', inserted.id).eq('user_id', userId);
-    throw new Error(deleteError.message);
-  }
-
-  return toDrinkLog(inserted);
+  return toDrinkLog(data);
 }
 
 /** 음료 섭취 기록을 삭제한다 */
