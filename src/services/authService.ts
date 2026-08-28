@@ -51,6 +51,16 @@ export async function signUp(
   if (error) throw new Error(error.message);
 }
 
+/** 가입 인증 메일을 다시 보낸다 */
+export async function resendSignUpEmail(email: string): Promise<void> {
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+  });
+  if (error) throw new Error(error.message);
+}
+
 /** 프로필이 없으면 생성하고, 있으면 조회한다 */
 export async function ensureProfile(
   userId: string,

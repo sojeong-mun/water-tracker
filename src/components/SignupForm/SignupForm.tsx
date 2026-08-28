@@ -27,6 +27,7 @@ interface SignupFormProps {
   onSubmit: (payload: SignupPayload) => void | Promise<void>;
   onSocialLogin?: (provider: 'google' | 'kakao') => void | Promise<void>;
   onNavigateLogin?: () => void;
+  error?: string;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,7 +53,12 @@ const strengthLabels: Record<number, string> = {
   3: '강함',
 };
 
-export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupFormProps) {
+export function SignupForm({
+  onSubmit,
+  onSocialLogin,
+  onNavigateLogin,
+  error,
+}: SignupFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
@@ -211,6 +217,12 @@ export function SignupForm({ onSubmit, onSocialLogin, onNavigateLogin }: SignupF
         values={consents}
         onChange={(id, checked) => setConsents((prev) => ({ ...prev, [id]: checked }))}
       />
+
+      {error && (
+        <p className="signup-form__error" role="alert">
+          {error}
+        </p>
+      )}
 
       {/* 제출 */}
       <Button type="submit" variant="primary" fullWidth disabled={!canSubmit || submitting}>

@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout/AuthLayout';
 import { SignupForm, type SignupPayload } from '../components/SignupForm/SignupForm';
-import { signUp, signInWithSocial } from '../services/authService';
+import { EmailVerifyModal } from '../components/EmailVerifyModal/EmailVerifyModal';
+import { signUp, signInWithSocial, resendSignUpEmail } from '../services/authService';
+import { toAuthErrorMessage } from '../utils/authErrorMessage';
 
 const signupBrand = {
   headline: (
@@ -19,8 +21,10 @@ const signupBrand = {
 export function Signup() {
   const navigate = useNavigate();
   const [sentEmail, setSentEmail] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (payload: SignupPayload) => {
+    setError(null);
     try {
       await signUp(payload.email, payload.password, {
         nickname: payload.nickname,
@@ -29,54 +33,42 @@ export function Signup() {
       });
       setSentEmail(payload.email);
     } catch (err) {
-      alert(err instanceof Error ? err.message : '회원가입에 실패했습니다');
+      setError(toAuthErrorMessage(err, '회원가입에 실패했어요. 잠시 후 다시 시도해 주세요.'));
     }
   };
 
-  if (sentEmail) {
-    return (
-      <AuthLayout
-        headline="이메일을 확인해주세요"
-        sub={`${sentEmail}로 인증 링크를 보냈습니다`}
-        features={['메일함에서 인증 링크를 클릭하면 가입이 완료됩니다']}
-      >
-        <div style={{ textAlign: 'center', padding: 'var(--space-6) 0' }}>
-          <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)' }}>
-            메일이 오지 않았다면 스팸함을 확인해주세요
-          </p>
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/login');
-            }}
-            style={{ color: 'var(--color-accent)', fontWeight: 600 }}
-          >
-            로그인 페이지로 이동
-          </a>
-        </div>
-      </AuthLayout>
-    );
-  }
+  const handleSocialSignup = async (provider: 'google' | 'kakao') => {
+    setError(null);
+    try {
+      await signInWithSocial(provider);
+    } catch (err) {
+      setError(toAuthErrorMessage(err, '소셜 가입에 실패했어요. 잠시 후 다시 시도해 주세요.'));
+    }
+  };
 
   return (
-    <AuthLayout
-      size="wide"
-      headline={signupBrand.headline}
-      sub={signupBrand.sub}
-      features={signupBrand.features}
-    >
-      <SignupForm
-        onSubmit={handleSubmit}
-        onSocialLogin={async (provider) => {
-          try {
-            await signInWithSocial(provider);
-          } catch (err) {
-            alert(err instanceof Error ? err.message : '소셜 가입에 실패했습니다');
-          }
-        }}
-        onNavigateLogin={() => navigate('/login')}
+    <>
+      <AuthLayout
+        size="wide"
+        headline={signupBrand.headline}
+        sub={signupBrand.sub}
+        features={signupBrand.features}
+      >
+        <SignupForm
+          onSubmit={handleSubmit}
+          onSocialLogin={handleSocialSignup}
+          onNavigateLogin={() => navigate('/login')}
+          error={error ?? undefined}
+        />
+      </AuthLayout>
+
+      <EmailVerifyModal
+        open={sentEmail !== null}
+        email={sentEmail ?? ''}
+        onClose={() => setSentEmail(null)}
+        onGoLogin={() => navigate('/login')}
+        onResend={resendSignUpEmail}
       />
-    </AuthLayout>
+    </>
   );
 }
