@@ -34,7 +34,7 @@ export async function signUp(
   password: string,
   metadata: { nickname: string; weightKg: number | null; marketingConsent: boolean },
 ): Promise<void> {
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -49,6 +49,13 @@ export async function signUp(
     },
   });
   if (error) throw new Error(error.message);
+
+  // Supabase는 이메일 열거를 막으려고 중복 가입에도 에러 대신 성공을 돌려준다.
+  // 이미 가입된 주소일 때만 identities가 빈 배열로 오는 점이 유일한 구분 단서다.
+  // 문구 매핑을 재사용하려고 Supabase 원문과 같은 메시지를 던진다.
+  if (data.user && data.user.identities?.length === 0) {
+    throw new Error('User already registered');
+  }
 }
 
 /** 가입 인증 메일을 다시 보낸다 */
