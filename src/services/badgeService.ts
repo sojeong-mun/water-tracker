@@ -9,7 +9,7 @@ export async function getBadges(userId: string): Promise<Badge[]> {
     .from('badges')
     .select('*')
     .eq('user_id', userId)
-    .order('condition_value', { ascending: true });
+    .order('sort_order', { ascending: true });
   if (error) throw new Error(error.message);
 
   return (data ?? []).map(toBadge);
