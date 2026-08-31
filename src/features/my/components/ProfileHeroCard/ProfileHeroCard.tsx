@@ -23,11 +23,11 @@ export function ProfileHeroCard({ nickname, earnedCount, totalCount, isMobile }:
       <div className="profile-hero__info">
         {name ? (
           <>
-            <span className="profile-hero__name">{name}</span>
             <span className="profile-hero__title">
               <TrophyIcon size={13} />
               {title}
             </span>
+            <span className="profile-hero__name">{name}</span>
           </>
         ) : (
           <>
