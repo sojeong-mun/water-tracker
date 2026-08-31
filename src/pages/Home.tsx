@@ -18,7 +18,13 @@ import { DrinkDetailSheet } from '../features/home/DrinkDetailSheet/DrinkDetailS
 import { DropletIcon } from '../components/icons/DropletIcon';
 import { AlertCircleIcon } from '../components/icons/AlertCircleIcon';
 import { useAuth } from '../contexts/AuthContext';
-import { addDrinkLog, getDrinkLogsByDate, deleteDrinkLog, updateDrinkLog } from '../services/drinkService';
+import {
+  addDrinkLog,
+  getDrinkLogsByDate,
+  deleteDrinkLog,
+  updateDrinkLog,
+  DrinkLogError,
+} from '../services/drinkService';
 import { getStreak, syncBadges, getFirstLogCategory } from '../services/badgeService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
@@ -37,11 +43,6 @@ function hasFinalConsonant(str: string): boolean {
   return (last - 0xAC00) % 28 !== 0;
 }
 
-/**
- * 'HH:mm' 24시간 표기.
- * toLocaleTimeString('ko-KR', { hour12: false })은 자정을 "24:05"로 반환해
- * 정렬·time 입력값을 모두 깨뜨리므로 직접 조립한다.
- */
 function formatDate(date: Date): string {
   const m = date.getMonth() + 1;
   const d = date.getDate();
@@ -239,7 +240,11 @@ export function Home() {
         }
       } catch (err) {
         console.error('기록 추가 실패:', err);
-        setActionError('기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setActionError(
+          err instanceof DrinkLogError
+            ? err.message
+            : '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        );
       } finally {
         savingRef.current = false;
         setSaving(false);
@@ -310,7 +315,11 @@ export function Home() {
           .catch((err) => console.error('연속 달성일 조회 실패:', err));
       } catch (err) {
         console.error('기록 수정 실패:', err);
-        setActionError('기록을 수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setActionError(
+          err instanceof DrinkLogError
+            ? err.message
+            : '기록을 수정하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        );
       }
     },
     [user, today, editingEntry],

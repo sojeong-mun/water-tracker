@@ -50,6 +50,7 @@ export function MyPage() {
   const isMobile = useMediaQuery('(max-width: 900px)');
 
   const [badges, setBadges] = useState<Badge[]>([]);
+  const [statsReady, setStatsReady] = useState(false);
   const [activeSheet, setActiveSheet] = useState<EditSheet>(null);
   const [editValue, setEditValue] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -63,7 +64,11 @@ export function MyPage() {
       .then((list) => {
         if (!cancelled) setBadges(list);
       })
-      .catch((err) => console.error('배지 조회 실패:', err));
+      .catch((err) => console.error('배지 조회 실패:', err))
+      // 실패해도 표시는 열어준다. 계속 숨기면 원인 없이 빈 칸만 남는다
+      .finally(() => {
+        if (!cancelled) setStatsReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -293,6 +298,7 @@ export function MyPage() {
           nickname={user.nickname}
           earnedCount={badgeCounts.earned}
           totalCount={badgeCounts.total}
+          statsReady={statsReady}
           isMobile={isMobile}
         />
 

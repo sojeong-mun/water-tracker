@@ -1,4 +1,9 @@
-/** Date → 화면 표시용 'HH:mm' (로컬 시간 기준) */
+/**
+ * Date → 화면 표시용 'HH:mm' (로컬 시간 기준).
+ *
+ * toLocaleTimeString('ko-KR', { hour12: false })은 자정을 "24:05"로 반환해
+ * 정렬·time 입력값을 모두 깨뜨리므로 직접 조립한다. 되돌리지 말 것.
+ */
 export function formatTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }

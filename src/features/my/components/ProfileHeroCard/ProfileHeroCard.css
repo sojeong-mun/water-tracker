@@ -99,3 +99,8 @@
     font-size: 15px;
   }
 }
+
+/* 배지 조회 전. 값을 감추되 자리는 잡아둬 로드 시점에 레이아웃이 튀지 않게 한다 */
+.profile-hero--pending {
+  visibility: hidden;
+}
