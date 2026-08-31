@@ -13,13 +13,19 @@ import { XIcon } from '../../../components/icons/XIcon';
 import { InfoCircleIcon } from '../../../components/icons/InfoCircleIcon';
 import { SubTypeEditModal } from '../SubTypeEditModal/SubTypeEditModal';
 import { calcEffectiveMl } from '../../../utils/calcEffectiveMl';
+import type { SubTypeSnapshot } from '../../../types';
 import './DrinkDetailSheet.css';
 
 interface DrinkDetailSheetProps {
   open: boolean;
   onClose: () => void;
   categoryId: string;
-  onSubmit: (categoryId: string, amount: number, time: string) => void;
+  onSubmit: (
+    categoryId: string,
+    amount: number,
+    time: string,
+    subType: SubTypeSnapshot | null,
+  ) => void;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -57,7 +63,6 @@ export function DrinkDetailSheet({
   const [selectedSizeIdx, setSelectedSizeIdx] = useState(1);
   const [amount, setAmount] = useState(sizes[1]?.ml ?? 355);
   const [time, setTime] = useState(currentTimeStr);
-  const [memo, setMemo] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   // showPicker 미지원 브라우저에서는 시간 입력을 그대로 노출한다
   const [timeInputVisible, setTimeInputVisible] = useState(false);
@@ -72,7 +77,6 @@ export function DrinkDetailSheet({
       setSelectedSizeIdx(defaultIdx);
       setAmount(sizes[defaultIdx]?.ml ?? 355);
       setTime(currentTimeStr());
-      setMemo('');
       setTimeInputVisible(false);
     }
   }, [open, categoryId]);
@@ -109,7 +113,13 @@ export function DrinkDetailSheet({
   };
 
   const handleSubmit = () => {
-    onSubmit(categoryId, amount, time);
+    const picked = subTypes.find((st) => st.id === selectedSubType);
+    onSubmit(
+      categoryId,
+      amount,
+      time,
+      picked ? { id: picked.id, label: picked.label } : null,
+    );
     onClose();
   };
 
@@ -272,7 +282,7 @@ export function DrinkDetailSheet({
             </div>
           </div>
 
-          {/* Time + Memo row */}
+          {/* Time */}
           <div className="drink-detail__row">
             <div className="drink-detail__field">
               <span className="drink-detail__field-label">기록 시간</span>
@@ -301,21 +311,6 @@ export function DrinkDetailSheet({
                   tabIndex={timeInputVisible ? 0 : -1}
                 />
               </div>
-            </div>
-            <div className="drink-detail__field drink-detail__field--memo">
-              <span className="drink-detail__field-label">
-                메모{' '}
-                <span className="drink-detail__field-optional">
-                  (선택)
-                </span>
-              </span>
-              <input
-                type="text"
-                className="drink-detail__memo-input"
-                placeholder={`사무실 ${categoryLabel}`}
-                value={memo}
-                onChange={(e) => setMemo(e.target.value)}
-              />
             </div>
           </div>
 

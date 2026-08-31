@@ -56,6 +56,9 @@ export function toDrinkLog(row: Row): DrinkLog {
     amountMl: row.amount_ml,
     effectiveMl: row.effective_ml,
     logDate: row.log_date,
+    subType: row.sub_type_id
+      ? { id: row.sub_type_id, label: row.sub_type_label ?? row.sub_type_id }
+      : null,
   };
 }
 

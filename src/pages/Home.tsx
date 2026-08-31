@@ -25,7 +25,7 @@ import { calcEffectiveMl } from '../utils/calcEffectiveMl';
 import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
 import { BadgeAchievedModal } from '../features/home/BadgeAchievedModal/BadgeAchievedModal';
-import type { DrinkLog, Badge } from '../types';
+import type { DrinkLog, Badge, SubTypeSnapshot } from '../types';
 import './Home.css';
 
 
@@ -85,6 +85,7 @@ function logToEntry(log: DrinkLog): EntryData {
     amount: log.amountMl,
     time: formatTime(new Date(log.loggedAt)),
     loggedAt: log.loggedAt,
+    subTypeLabel: log.subType?.label,
   };
 }
 
@@ -199,7 +200,12 @@ export function Home() {
   }, [loading, total, goal]);
 
   const addEntry = useCallback(
-    async (categoryId: string, amount: number, loggedAt?: string) => {
+    async (
+      categoryId: string,
+      amount: number,
+      loggedAt?: string,
+      subType?: SubTypeSnapshot | null,
+    ) => {
       if (!user || savingRef.current) return;
       savingRef.current = true;
       setSaving(true);
@@ -208,7 +214,14 @@ export function Home() {
         const factor = cat?.factor ?? 1;
         const effectiveMl = calcEffectiveMl(amount, factor);
 
-        const log = await addDrinkLog(user.userId, categoryId, amount, effectiveMl, loggedAt);
+        const log = await addDrinkLog(
+          user.userId,
+          categoryId,
+          amount,
+          effectiveMl,
+          loggedAt,
+          subType,
+        );
         setEntries((prev) => [...prev, logToEntry(log)].sort(byLoggedAt));
         setActionError(null);
 
@@ -285,11 +298,15 @@ export function Home() {
         const factor = cat?.factor ?? 1;
         const effectiveMl = calcEffectiveMl(amount, factor);
 
+        // 카테고리를 바꾸면 기존 종류가 맞지 않게 되므로 비운다. 그대로면 유지한다
+        const categoryChanged = categoryId !== editingEntry?.categoryId;
+
         const updated = await updateDrinkLog(user.userId, entryId, {
           categoryId,
           amountMl: amount,
           effectiveMl,
           loggedAt,
+          subType: categoryChanged ? null : undefined,
         });
 
         const newEntry = logToEntry(updated);
@@ -305,7 +322,7 @@ export function Home() {
         setActionError('기록을 수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     },
-    [user, today],
+    [user, today, editingEntry],
   );
 
   const handleQuickAdd = useCallback(
@@ -320,8 +337,8 @@ export function Home() {
   );
 
   const handleDetailSubmit = useCallback(
-    (categoryId: string, amount: number, time: string) => {
-      addEntry(categoryId, amount, toIsoAt(today, time) ?? undefined);
+    (categoryId: string, amount: number, time: string, subType: SubTypeSnapshot | null) => {
+      addEntry(categoryId, amount, toIsoAt(today, time) ?? undefined, subType);
     },
     [addEntry, today],
   );

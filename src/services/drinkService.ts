@@ -1,4 +1,4 @@
-import type { DrinkLog } from '../types';
+import type { DrinkLog, SubTypeSnapshot } from '../types';
 import { supabase } from './supabaseClient';
 import { toDrinkLog } from './mappers';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
@@ -10,6 +10,7 @@ export async function addDrinkLog(
   amountMl: number,
   effectiveMl: number,
   loggedAt?: string,
+  subType?: SubTypeSnapshot | null,
 ): Promise<DrinkLog> {
   const parsed = loggedAt ? new Date(loggedAt) : new Date();
   const at = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
@@ -23,6 +24,8 @@ export async function addDrinkLog(
       effective_ml: effectiveMl,
       logged_at: at.toISOString(),
       log_date: toLocalDateStr(at),
+      sub_type_id: subType?.id ?? null,
+      sub_type_label: subType?.label ?? null,
     })
     .select()
     .single();
@@ -53,16 +56,29 @@ export async function getDrinkLogsByDate(userId: string, date: string): Promise<
 export async function updateDrinkLog(
   userId: string,
   logId: string,
-  updates: { categoryId: string; amountMl: number; effectiveMl: number; loggedAt: string },
+  updates: {
+    categoryId: string;
+    amountMl: number;
+    effectiveMl: number;
+    loggedAt: string;
+    /** 생략하면 기존 종류를 유지하고, null이면 비운다 */
+    subType?: SubTypeSnapshot | null;
+  },
 ): Promise<DrinkLog> {
+  const row: Record<string, unknown> = {
+    category_id: updates.categoryId,
+    amount_ml: updates.amountMl,
+    effective_ml: updates.effectiveMl,
+    logged_at: updates.loggedAt,
+  };
+  if (updates.subType !== undefined) {
+    row.sub_type_id = updates.subType?.id ?? null;
+    row.sub_type_label = updates.subType?.label ?? null;
+  }
+
   const { data, error } = await supabase
     .from('drink_logs')
-    .update({
-      category_id: updates.categoryId,
-      amount_ml: updates.amountMl,
-      effective_ml: updates.effectiveMl,
-      logged_at: updates.loggedAt,
-    })
+    .update(row)
     .eq('id', logId)
     .eq('user_id', userId)
     .select()

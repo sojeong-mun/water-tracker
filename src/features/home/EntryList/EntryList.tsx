@@ -10,6 +10,8 @@ export interface EntryData {
   amount: number;
   /** 화면 표시용 'HH:mm' */
   time: string;
+  /** 기록 시점의 종류 이름. 물·수동 입력에는 없다 */
+  subTypeLabel?: string;
   /** 정렬 기준. 표시 문자열로 정렬하면 자정 기록의 순서가 뒤집힌다 */
   loggedAt: string;
 }
@@ -42,7 +44,9 @@ export function EntryList({ entries, onEdit, onDelete }: EntryListProps) {
             </span>
             <div className="entry-item__info">
               <span className="entry-item__label">{cat?.label ?? '물'}</span>
-              <span className="entry-item__time">{entry.time}</span>
+              <span className="entry-item__meta">
+                {entry.subTypeLabel ? `${entry.subTypeLabel} · ${entry.time}` : entry.time}
+              </span>
             </div>
             <div className="entry-item__value">
               <span className="entry-item__amount">{entry.amount}</span>

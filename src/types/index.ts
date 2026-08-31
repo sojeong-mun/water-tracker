@@ -15,6 +15,15 @@ export interface UserProfile {
   createdAt: string;
 }
 
+/**
+ * 기록 시점의 종류. 종류 목록은 localStorage에 있어 나중에 편집·삭제되거나
+ * 다른 기기에서 기본값으로 돌아갈 수 있어, id와 함께 이름을 스냅샷으로 남긴다.
+ */
+export interface SubTypeSnapshot {
+  id: string;
+  label: string;
+}
+
 export interface DrinkLog {
   id: string;
   userId: string;
@@ -23,6 +32,7 @@ export interface DrinkLog {
   amountMl: number;
   effectiveMl: number;
   logDate: string;
+  subType: SubTypeSnapshot | null;
 }
 
 export interface Category {
