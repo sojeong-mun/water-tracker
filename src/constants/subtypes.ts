@@ -1,3 +1,6 @@
+/** 종류 이름 최대 길이. 홈 목록 한 줄에 시각과 함께 들어가야 한다 */
+export const MAX_SUBTYPE_LABEL = 12;
+
 export interface SubTypeItem {
   id: string;
   label: string;

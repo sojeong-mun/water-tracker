@@ -80,13 +80,23 @@ export function totalAmount(logs: DrinkLog[]): number {
 
 /** 전일 대비 변화량 */
 export function deltaFromPrev(logs: DrinkLog[], currentDate: string): number {
-  const prev = toDateStr(addDays(new Date(currentDate), -1));
+  const prev = toDateStr(addDays(parseDateStr(currentDate), -1));
   const todayTotal = totalAmount(filterByDate(logs, currentDate));
   const prevTotal = totalAmount(filterByDate(logs, prev));
   return todayTotal - prevTotal;
 }
 
 // ── helpers ──
+
+/**
+ * 'YYYY-MM-DD'를 로컬 자정으로 파싱한다.
+ * new Date('2026-08-31')은 UTC 자정으로 해석되는데 이후 로컬 게터로 읽으면
+ * UTC보다 뒤진 지역에서 하루가 밀린다.
+ */
+function parseDateStr(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
 
 function toDateStr(d: Date): string {
   const y = d.getFullYear();

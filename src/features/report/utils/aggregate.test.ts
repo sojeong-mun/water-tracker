@@ -158,6 +158,16 @@ describe('totalAmount', () => {
   });
 });
 
+/**
+ * deltaFromPrev는 'YYYY-MM-DD'를 로컬 자정으로 파싱해야 한다.
+ * new Date('2026-08-31')은 UTC 자정으로 해석되므로, UTC보다 뒤진 지역에서는
+ * 로컬 날짜가 이미 전날이 되어 "전일"이 이틀 전으로 밀린다.
+ *
+ * 아래 테스트는 KST에서는 양쪽 구현 모두 통과하므로, 회귀를 잡으려면
+ * 음수 오프셋 시간대에서 한 번 돌려야 한다. PowerShell 기준:
+ *
+ *   $env:TZ = "America/New_York"; npx vitest run
+ */
 describe('deltaFromPrev', () => {
   it('전일 대비 증가분', () => {
     const logs = [log('2026-08-30', 9, 'water', 1000), log('2026-08-31', 9, 'water', 1500)];

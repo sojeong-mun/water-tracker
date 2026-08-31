@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, createElement } from 'react';
 import { CATEGORIES } from '../../../constants/categories';
 import {
   DEFAULT_SUBTYPES,
+  MAX_SUBTYPE_LABEL,
   getSubTypes,
   saveSubTypes,
   type SubTypeItem,
@@ -187,6 +188,7 @@ export function SubTypeEditModal({
                   <>
                     <input
                       className="subtype-edit__input"
+                      maxLength={MAX_SUBTYPE_LABEL}
                       value={editingLabel}
                       onChange={(e) => setEditingLabel(e.target.value)}
                       onKeyDown={(e) => {
@@ -248,6 +250,7 @@ export function SubTypeEditModal({
           </span>
           <input
             className="subtype-edit__add-input"
+            maxLength={MAX_SUBTYPE_LABEL}
             placeholder={`새 종류 이름 입력 (예: ${placeholder})`}
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}

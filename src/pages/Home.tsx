@@ -294,8 +294,10 @@ export function Home() {
         const factor = cat?.factor ?? 1;
         const effectiveMl = calcEffectiveMl(amount, factor);
 
-        // 카테고리를 바꾸면 기존 종류가 맞지 않게 되므로 비운다. 그대로면 유지한다
-        const categoryChanged = categoryId !== editingEntry?.categoryId;
+        // 카테고리를 바꾸면 기존 종류가 맞지 않게 되므로 비운다. 그대로면 유지한다.
+        // editingEntry가 없으면 시트가 열릴 수 없으나, 비교 대상이 없는 상태에서
+        // 종류를 지우는 것보다 유지하는 편이 안전하다
+        const categoryChanged = !!editingEntry && categoryId !== editingEntry.categoryId;
 
         const updated = await updateDrinkLog(user.userId, entryId, {
           categoryId,

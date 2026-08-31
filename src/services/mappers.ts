@@ -14,7 +14,7 @@ export function toProfile(row: Row): UserProfile {
     sleepTime: row.sleep_time,
     dailyGoalMl: row.daily_goal_ml,
     goalIsManual: row.goal_is_manual,
-    nickname: row.nickname ?? row.current_title ?? '',
+    nickname: row.nickname ?? '',
     notiEnabled: row.noti_enabled,
     notiStart: row.noti_start,
     notiEnd: row.noti_end,
