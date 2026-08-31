@@ -1,5 +1,5 @@
 import { useState, createElement } from 'react';
-import { CATEGORIES } from '../../../constants/categories';
+import { CATEGORIES, MAX_AMOUNT_ML } from '../../../constants/categories';
 import { MinusIcon } from '../../../components/icons/MinusIcon';
 import { PlusIcon } from '../../../components/icons/PlusIcon';
 import { Button } from '../../../components/Button/Button';
@@ -75,7 +75,7 @@ export function EditEntrySheet({
         <button
           type="button"
           className="manual-sheet__step-btn"
-          onClick={() => setAmount((a) => a + 50)}
+          onClick={() => setAmount((a) => Math.min(MAX_AMOUNT_ML, a + 50))}
           aria-label="50ml 늘리기"
         >
           <PlusIcon />

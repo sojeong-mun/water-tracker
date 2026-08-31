@@ -28,8 +28,9 @@ create table if not exists public.profiles (
   created_at        timestamp with time zone not null default now()
 );
 
--- log_date의 default CURRENT_DATE는 서버 TZ(UTC) 기준이다. 앱은 항상 값을 넣어 안전하지만
--- 대시보드에서 직접 INSERT하면 KST 00:00~08:59가 전날로 기록된다 (선행 TODO P3).
+-- log_date에 기본값을 두지 않는다. default CURRENT_DATE는 서버 TZ(UTC) 기준이라
+-- 대시보드에서 직접 INSERT하면 KST 00:00~08:59가 전날로 기록되기 때문이다.
+-- 앱은 addDrinkLog에서 KST 날짜를 항상 명시한다 (P3 반영, 2026-08-31).
 create table if not exists public.drink_logs (
   id             uuid not null default gen_random_uuid(),
   user_id        uuid not null,
@@ -37,7 +38,7 @@ create table if not exists public.drink_logs (
   category_id    text not null,
   amount_ml      integer not null,
   effective_ml   integer not null,
-  log_date       date not null default CURRENT_DATE,
+  log_date       date not null,
   sub_type_id    text,
   sub_type_label text
 );
@@ -76,6 +77,16 @@ alter table public.profiles add constraint profiles_gender_check
 alter table public.drink_logs add constraint drink_logs_pkey primary key (id);
 alter table public.drink_logs add constraint drink_logs_user_id_fkey
   foreign key (user_id) references auth.users(id) on delete cascade;
+
+-- RLS는 "누구의 행인지"만 막는다. 값이 말이 되는지는 CHECK가 막는다 (P2-1 반영).
+-- 상한 5000은 코드의 MAX_AMOUNT_ML과 같은 값이다 (constants/categories.ts).
+-- 카테고리 계수 최대가 1.0이라 effective_ml <= amount_ml이 항상 성립한다.
+alter table public.drink_logs add constraint drink_logs_amount_check
+  check (amount_ml > 0 and amount_ml <= 5000);
+alter table public.drink_logs add constraint drink_logs_effective_check
+  check (effective_ml >= 0 and effective_ml <= amount_ml);
+alter table public.drink_logs add constraint drink_logs_category_check
+  check (category_id in ('water', 'coffee', 'tea', 'drink'));
 
 alter table public.badges add constraint badges_pkey primary key (id);
 alter table public.badges add constraint badges_user_id_fkey

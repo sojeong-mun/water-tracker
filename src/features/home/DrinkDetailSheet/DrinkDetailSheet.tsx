@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, createElement } from 'react';
-import { CATEGORIES } from '../../../constants/categories';
+import { CATEGORIES, MAX_AMOUNT_ML } from '../../../constants/categories';
 import {
   getSubTypes,
   SIZE_PRESETS,
@@ -272,7 +272,7 @@ export function DrinkDetailSheet({
                 type="button"
                 className="drink-detail__step-btn drink-detail__step-btn--plus"
                 onClick={() => {
-                  setAmount((a) => a + 10);
+                  setAmount((a) => Math.min(MAX_AMOUNT_ML, a + 10));
                   setSelectedSizeIdx(-1);
                 }}
                 aria-label="10ml 늘리기"

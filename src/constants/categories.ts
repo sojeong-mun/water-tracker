@@ -60,6 +60,9 @@ export const DEFAULT_CATEGORIES: Category[] = CATEGORIES.map((c) => ({
   isDefault: true,
 }));
 
+/** 1회 기록 상한. drink_logs_amount_check 제약과 같은 값이어야 한다 */
+export const MAX_AMOUNT_ML = 5000;
+
 export function getCategoryById(id: string): CategoryTheme | undefined {
   return CATEGORIES.find((c) => c.id === id);
 }
