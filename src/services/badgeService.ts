@@ -2,6 +2,7 @@ import type { Badge } from '../types';
 import { supabase } from './supabaseClient';
 import { toBadge } from './mappers';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
+import { calcStreak } from '../utils/streak';
 
 /** 사용자의 배지 목록을 가져온다 */
 export async function getBadges(userId: string): Promise<Badge[]> {
@@ -13,15 +14,6 @@ export async function getBadges(userId: string): Promise<Badge[]> {
   if (error) throw new Error(error.message);
 
   return (data ?? []).map(toBadge);
-}
-
-/** 'YYYY-MM-DD' 문자열의 날짜 차이(일)를 반환한다 */
-function diffDays(a: string, b: string): number {
-  const [ay, am, ad] = a.split('-').map(Number);
-  const [by, bm, bd] = b.split('-').map(Number);
-  const da = new Date(ay, am - 1, ad);
-  const db = new Date(by, bm - 1, bd);
-  return Math.round((da.getTime() - db.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 interface DailyStats {
@@ -59,21 +51,8 @@ async function loadDailyStats(userId: string): Promise<DailyStats | null> {
 
   const today = toLocalDateStr();
 
-  let streak = 0;
-  if (achievedDates.length > 0) {
-    const lastAchieved = achievedDates[achievedDates.length - 1];
-    // 마지막 달성일이 오늘도 어제도 아니면 연속 끊김
-    if (diffDays(today, lastAchieved) <= 1) {
-      streak = 1;
-      for (let i = achievedDates.length - 1; i > 0; i--) {
-        if (diffDays(achievedDates[i], achievedDates[i - 1]) === 1) streak++;
-        else break;
-      }
-    }
-  }
-
   return {
-    streak,
+    streak: calcStreak(achievedDates, today),
     totalDays: achievedDates.length,
     dailyGoalAchieved: (dailyTotals.get(today) ?? 0) >= goalMl,
     totalLogs: logs.length,
