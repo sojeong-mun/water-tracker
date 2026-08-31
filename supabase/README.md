@@ -18,9 +18,12 @@ supabase/
 
 | 마이그레이션 | 운영 | dev |
 | --- | --- | --- |
-| `20260831-badge-templates-condition-check` | ✅ 2026-08-31 | — |
-| `20260831-drink-logs-integrity-checks` | ✅ 2026-08-31 | — |
-| `20260831-drink-logs-drop-logdate-default` | ✅ 2026-08-31 | — |
+| `20260831-badge-templates-condition-check` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
+| `20260831-drink-logs-integrity-checks` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
+| `20260831-drink-logs-drop-logdate-default` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
+
+dev는 2026-08-31에 `schema.sql`로 세웠으므로 세 마이그레이션이 이미 반영된 상태다.
+이후 추가되는 마이그레이션만 양쪽에 따로 적용한다.
 
 ## 새 프로젝트 세우기
 
