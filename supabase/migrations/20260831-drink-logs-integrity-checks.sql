@@ -11,7 +11,7 @@
 --                (calcEffectiveMl = round(amount * factor), factor <= 1.0).
 --   category_id  constants/categories.ts의 4종.
 --
--- 적용 상태: 운영 — / dev — (분리 시)
+-- 적용 상태: 운영 ✅ 2026-08-31 (제약 3건 카탈로그 확인) / dev — (분리 시)
 --
 -- 실행 전 확인 — 세 값이 모두 0이어야 한다. 하나라도 0이 아니면 기존 데이터가
 -- 제약을 위반하는 것이므로, 그 행을 먼저 확인해야 한다.
