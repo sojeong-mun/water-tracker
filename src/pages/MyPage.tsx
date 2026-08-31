@@ -22,7 +22,7 @@ import { updateProfile, calcDailyGoal } from '../services/profileService';
 import { getBadges } from '../services/badgeService';
 import { signOut } from '../services/authService';
 import {
-  isNotificationSupported,
+  getNotificationBlockReason,
   requestNotificationPermission,
 } from '../services/notificationService';
 import { supabase } from '../services/supabaseClient';
@@ -119,7 +119,12 @@ export function MyPage() {
         return;
       }
 
-      if (!isNotificationSupported()) {
+      const blockReason = getNotificationBlockReason();
+      if (blockReason === 'insecure-context') {
+        setNotice('보안 연결(HTTPS)이 아니어서 알림을 사용할 수 없어요.');
+        return;
+      }
+      if (blockReason === 'unsupported') {
         setNotice('이 브라우저는 알림을 지원하지 않아요.');
         return;
       }

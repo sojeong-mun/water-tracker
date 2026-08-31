@@ -1,8 +1,22 @@
 let timerId: ReturnType<typeof setInterval> | null = null;
 
+export type NotificationBlockReason = 'insecure-context' | 'unsupported';
+
+/**
+ * 알림을 쓸 수 없는 이유. 사용할 수 있으면 null.
+ * Notification API는 보안 컨텍스트(HTTPS·localhost)에서만 노출되므로,
+ * http 배포 환경의 차단을 브라우저 미지원과 구분해 안내한다.
+ */
+export function getNotificationBlockReason(): NotificationBlockReason | null {
+  if (typeof window === 'undefined') return 'unsupported';
+  if (!window.isSecureContext) return 'insecure-context';
+  if (!('Notification' in window)) return 'unsupported';
+  return null;
+}
+
 /** 브라우저가 알림을 지원하는지 */
 export function isNotificationSupported(): boolean {
-  return typeof window !== 'undefined' && 'Notification' in window;
+  return getNotificationBlockReason() === null;
 }
 
 /** 브라우저 알림 권한을 요청한다 */
