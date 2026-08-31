@@ -19,6 +19,7 @@ import { AccountActions } from '../features/my/components/AccountActions/Account
 import { countBadges } from '../features/my/utils/badges';
 import { useAuth } from '../contexts/AuthContext';
 import { updateProfile, calcDailyGoal } from '../services/profileService';
+import { MAX_NICKNAME_LENGTH } from '../constants/profile';
 import { getBadges } from '../services/badgeService';
 import { signOut } from '../services/authService';
 import {
@@ -40,7 +41,15 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-type EditSheet = null | 'weight' | 'wake' | 'sleep' | 'notiStart' | 'notiEnd' | 'notiInterval';
+type EditSheet =
+  | null
+  | 'nickname'
+  | 'weight'
+  | 'wake'
+  | 'sleep'
+  | 'notiStart'
+  | 'notiEnd'
+  | 'notiInterval';
 
 const INTERVAL_OPTIONS = [15, 30, 60, 120];
 
@@ -153,6 +162,15 @@ export function MyPage() {
   const handleSheetSave = useCallback(() => {
     if (!user) return;
     switch (activeSheet) {
+      case 'nickname': {
+        const next = editValue.trim();
+        if (!next) {
+          setNotice('닉네임을 입력해 주세요.');
+          return;
+        }
+        saveProfile({ nickname: next });
+        break;
+      }
       case 'weight': {
         const w = parseFloat(editValue);
         if (isNaN(w) || w <= 0) {
@@ -232,6 +250,7 @@ export function MyPage() {
   }
 
   const sheetTitle: Record<string, string> = {
+    nickname: '닉네임 수정',
     weight: '몸무게 수정',
     wake: '기상 시간 수정',
     sleep: '취침 시간 수정',
@@ -245,6 +264,7 @@ export function MyPage() {
     activeSheet === 'sleep' ||
     activeSheet === 'notiStart' ||
     activeSheet === 'notiEnd';
+  const isTextSheet = activeSheet === 'nickname';
   const isIntervalSheet = activeSheet === 'notiInterval';
   const isEditSheet = activeSheet && !isIntervalSheet;
   const sheetContent = isIntervalSheet ? (
@@ -269,7 +289,8 @@ export function MyPage() {
     <div className="mypage-sheet">
       <TextField
         label={sheetTitle[activeSheet] ?? ''}
-        type={isTimeSheet ? 'time' : 'number'}
+        type={isTimeSheet ? 'time' : isTextSheet ? 'text' : 'number'}
+        maxLength={isTextSheet ? MAX_NICKNAME_LENGTH : undefined}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
         suffix={activeSheet === 'weight' ? 'kg' : undefined}
@@ -337,6 +358,8 @@ export function MyPage() {
           weightKg={user.weightKg}
           wakeTime={user.wakeTime}
           sleepTime={user.sleepTime}
+          nickname={user.nickname}
+          onNicknameClick={() => openSheet('nickname', user.nickname)}
           onWeightClick={() => openSheet('weight', String(user.weightKg))}
           onWakeClick={() => openSheet('wake', user.wakeTime)}
           onSleepClick={() => openSheet('sleep', user.sleepTime)}

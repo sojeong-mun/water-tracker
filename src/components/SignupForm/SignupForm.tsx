@@ -7,6 +7,7 @@ import { PasswordStrengthMeter } from '../PasswordStrengthMeter/PasswordStrength
 import { FieldRow } from '../FieldRow/FieldRow';
 import { InfoBanner } from '../InfoBanner/InfoBanner';
 import { ConsentGroup, allRequiredConsented, type ConsentItem } from '../ConsentGroup/ConsentGroup';
+import { MAX_NICKNAME_LENGTH } from '../../constants/profile';
 import { MailIcon } from '../icons/MailIcon';
 import { LockIcon } from '../icons/LockIcon';
 import { EyeIcon } from '../icons/EyeIcon';
@@ -188,6 +189,7 @@ export function SignupForm({
         <TextField
           label="닉네임"
           placeholder="물마시는사람"
+          maxLength={MAX_NICKNAME_LENGTH}
           value={nickname}
           onChange={(e) => setNickname(e.currentTarget.value)}
           autoComplete="nickname"
