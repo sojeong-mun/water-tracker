@@ -15,6 +15,8 @@
 -- 1. 테이블
 -- ============================================================
 
+-- nickname은 가입 시 입력한 이름이다. 화면의 "타이틀"은 여기 저장하지 않고
+-- 획득 배지 수에서 파생 계산한다 (constants/titles.ts).
 create table if not exists public.profiles (
   id                uuid not null default gen_random_uuid(),
   user_id           uuid not null,
@@ -24,7 +26,7 @@ create table if not exists public.profiles (
   sleep_time        text not null default '23:00'::text,
   daily_goal_ml     integer not null default 2000,
   goal_is_manual    boolean not null default false,
-  current_title     text not null default ''::text,
+  nickname          text not null default ''::text,
   noti_enabled      boolean not null default false,
   noti_start        text not null default '08:00'::text,
   noti_end          text not null default '22:00'::text,

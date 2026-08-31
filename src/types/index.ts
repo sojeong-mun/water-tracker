@@ -7,7 +7,7 @@ export interface UserProfile {
   sleepTime: string;
   dailyGoalMl: number;
   goalIsManual: boolean;
-  currentTitle: string;
+  nickname: string;
   notiEnabled: boolean;
   notiStart: string;
   notiEnd: string;

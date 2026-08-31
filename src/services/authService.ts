@@ -83,7 +83,9 @@ export async function ensureProfile(
 
   const weightKg = metadata.weight_kg ? Number(metadata.weight_kg) : null;
   const insert: Record<string, unknown> = { user_id: userId };
-  if (metadata.nickname) insert.current_title = metadata.nickname;
+  // 소셜 로그인은 nickname 대신 name/full_name으로 온다
+  const nickname = metadata.nickname ?? metadata.full_name ?? metadata.name;
+  if (typeof nickname === 'string' && nickname.trim()) insert.nickname = nickname.trim();
   if (weightKg && weightKg > 0) {
     insert.weight_kg = weightKg;
     insert.daily_goal_ml = calcDailyGoal(weightKg);

@@ -290,7 +290,7 @@ export function MyPage() {
 
         {/* 프로필 요약 */}
         <ProfileHeroCard
-          currentTitle={user.currentTitle}
+          nickname={user.nickname}
           earnedCount={badgeCounts.earned}
           totalCount={badgeCounts.total}
           isMobile={isMobile}

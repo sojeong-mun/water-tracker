@@ -34,10 +34,27 @@
   opacity: 0.75;
 }
 
-.profile-hero__title {
+.profile-hero__name {
   font-size: 18px;
   font-weight: 900;
   letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-hero__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.85;
+  min-width: 0;
+}
+
+.profile-hero__title svg {
+  flex-shrink: 0;
 }
 
 .profile-hero__badge-count {
@@ -70,8 +87,12 @@
     height: 44px;
   }
 
-  .profile-hero__title {
+  .profile-hero__name {
     font-size: 16px;
+  }
+
+  .profile-hero__title {
+    font-size: 12px;
   }
 
   .profile-hero__badge-value {
