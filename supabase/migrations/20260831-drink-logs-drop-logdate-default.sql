@@ -13,6 +13,7 @@
 --   updateDrinkLog log_date를 건드리지 않는다 (UPDATE라 무관)
 --   그 외 drink_logs INSERT 경로 없음
 --
--- 적용 대상: 운영 + (분리 시) dev 양쪽
+-- 적용 상태: 운영 — / dev — (분리 시)
+-- drop default는 여러 번 실행해도 안전하다(이미 없으면 아무 일도 일어나지 않는다).
 
 alter table public.drink_logs alter column log_date drop default;

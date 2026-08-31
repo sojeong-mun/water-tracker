@@ -11,7 +11,7 @@
 --                (calcEffectiveMl = round(amount * factor), factor <= 1.0).
 --   category_id  constants/categories.ts의 4종.
 --
--- 적용 대상: 운영 + (분리 시) dev 양쪽
+-- 적용 상태: 운영 — / dev — (분리 시)
 --
 -- 실행 전 확인 — 세 값이 모두 0이어야 한다. 하나라도 0이 아니면 기존 데이터가
 -- 제약을 위반하는 것이므로, 그 행을 먼저 확인해야 한다.
@@ -22,10 +22,20 @@
 --     count(*) filter (where category_id not in ('water','coffee','tea','drink')) as bad_category
 --   from public.drink_logs;
 
-alter table public.drink_logs
-  add constraint drink_logs_amount_check
-    check (amount_ml > 0 and amount_ml <= 5000),
-  add constraint drink_logs_effective_check
-    check (effective_ml >= 0 and effective_ml <= amount_ml),
-  add constraint drink_logs_category_check
-    check (category_id in ('water', 'coffee', 'tea', 'drink'));
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'drink_logs_amount_check') then
+    alter table public.drink_logs add constraint drink_logs_amount_check
+      check (amount_ml > 0 and amount_ml <= 5000);
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'drink_logs_effective_check') then
+    alter table public.drink_logs add constraint drink_logs_effective_check
+      check (effective_ml >= 0 and effective_ml <= amount_ml);
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'drink_logs_category_check') then
+    alter table public.drink_logs add constraint drink_logs_category_check
+      check (category_id in ('water', 'coffee', 'tea', 'drink'));
+  end if;
+end $$;
