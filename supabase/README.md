@@ -21,15 +21,17 @@ supabase/
 | `20260831-badge-templates-condition-check` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-drink-logs-integrity-checks` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-drink-logs-drop-logdate-default` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
-| `20260831-profiles-rename-current-title-to-nickname` | ⬜ **재배포와 함께** | ✅ 2026-08-31 |
+| `20260831-profiles-rename-current-title-to-nickname` | ✅ 2026-08-31 | ✅ 2026-08-31 |
 
 dev는 2026-08-31에 `schema.sql`로 세웠으므로 앞의 세 마이그레이션이 이미 반영된 상태다.
 이후 추가되는 마이그레이션만 양쪽에 따로 적용한다.
 
-> ⚠️ **리네임 마이그레이션은 운영 미적용 상태다.** 배포된 번들이 아직 `current_title`을
-> 쓰므로, 운영 DB만 먼저 바꾸면 재배포 전까지 신규 가입이 실패한다. 운영 적용과
-> `npm run build` 후 배포를 붙여서 진행한다. 읽기는 `mappers.toProfile`의 폴백
-> (`row.nickname ?? row.current_title`)으로 양쪽 스키마에서 동작한다.
+> 리네임 마이그레이션은 배포된 번들이 컬럼명을 직접 쓰기 때문에 **DB 적용과 재배포를
+> 붙여서** 진행했다(2026-08-31 완료). 같은 유형의 변경을 다시 할 때도 같은 순서를 지킨다 —
+> DB만 먼저 바꾸면 재배포 전까지 신규 가입이 실패한다.
+>
+> **적용 완료 후 `mappers.toProfile`의 `row.current_title` 폴백은 제거했다**(`3f3e4a7`).
+> 마이그레이션 창구간용 장치였으므로 남겨두면 죽은 코드가 된다.
 
 ## 새 프로젝트 세우기
 
