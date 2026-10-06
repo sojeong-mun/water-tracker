@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
 
-    private static final int BCRYPT_MAX_BYTES = 72;
+    static final int BCRYPT_MAX_BYTES = 72;
 
     private final UserRepository users;
     private final ProfileRepository profiles;

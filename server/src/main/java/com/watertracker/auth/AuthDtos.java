@@ -23,4 +23,13 @@ public final class AuthDtos {
 
     public record ResendRequest(@NotBlank @Email String email) {
     }
+
+    public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {
+    }
+
+    public record RefreshRequest(@NotBlank String refreshToken) {
+    }
+
+    public record TokenResponse(String accessToken, String refreshToken) {
+    }
 }
