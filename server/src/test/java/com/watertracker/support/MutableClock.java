@@ -31,7 +31,22 @@ public class MutableClock extends Clock {
 
     @Override
     public Clock withZone(ZoneId zone) {
-        return this;
+        return new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return zone;
+            }
+
+            @Override
+            public Clock withZone(ZoneId other) {
+                return MutableClock.this.withZone(other);
+            }
+
+            @Override
+            public Instant instant() {
+                return MutableClock.this.instant();
+            }
+        };
     }
 
     @Override
