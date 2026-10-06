@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,4 +26,8 @@ public interface DrinkLogRepository extends JpaRepository<DrinkLog, UUID> {
 
     @Query("select sum(d.effectiveMl) from DrinkLog d where d.userId = :userId and d.logDate = :date")
     Long sumEffectiveOn(@Param("userId") UUID userId, @Param("date") LocalDate date);
+
+    @Modifying
+    @Query("delete from DrinkLog d where d.userId = :userId")
+    int deleteAllOfUser(@Param("userId") UUID userId);
 }
