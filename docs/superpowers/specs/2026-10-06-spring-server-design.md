@@ -46,12 +46,12 @@ water-tracker/
 
 ## 3. 기술 스택
 
-- Java 21, Spring Boot 3.x, Gradle (Kotlin DSL, wrapper 포함)
+- Java 21, Spring Boot 4.1.1 (2026-10-06 Initializr 기본 버전), Gradle (Kotlin DSL, wrapper 포함)
 - Spring Web, Spring Security, Spring Data JPA, Bean Validation
 - Flyway (스키마 마이그레이션), PostgreSQL 16
-- JWT: jjwt 또는 Spring Security OAuth2 Resource Server (구현 계획에서 하나로 확정)
+- JWT: Spring Security OAuth2 Resource Server (Nimbus). HS256 발급·검증과 Google ID 토큰 검증을 한 라이브러리로 처리
 - springdoc-openapi (local 프로필에서만 `/swagger-ui` 노출)
-- Bucket4j (인메모리 요청 제한)
+- 자체 고정 윈도 `RateLimiter` (인메모리 요청 제한, 별도 의존성 없음)
 - Spring Mail (SMTP)
 - 테스트: JUnit 5, Spring Boot Test, Testcontainers (PostgreSQL)
 
@@ -80,11 +80,12 @@ Flyway `V1__init.sql`, `V2__seed_badge_templates.sql`. 웹의 `supabase/schema.s
 
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
-| `users` | id uuid PK, email text unique, password_hash text null, email_verified boolean, marketing_consent boolean, created_at | `auth.users` 대체. 소셜 전용 계정은 password_hash null |
-| `user_identities` | id, user_id FK, provider (`google`/`kakao`), provider_user_id, created_at | (provider, provider_user_id) unique |
+| `users` | id uuid PK, email text unique null (이메일 가입 계정만), password_hash text null, email_verified boolean, marketing_consent boolean, created_at | `auth.users` 대체. 소셜 전용 계정은 password_hash null |
+| `user_identities` | id, user_id FK, provider (`google`/`kakao`), provider_user_id, email null, created_at | (provider, provider_user_id) unique |
 | `refresh_tokens` | id, user_id FK, token_hash, expires_at, revoked_at null, created_at | 회전 방식 |
 | `email_verifications` | id, user_id FK, token_hash, expires_at, used_at null, created_at | 1회용 |
 | `sub_types` | id, user_id FK, category_id, sub_type_id, label (≤12자), sort_order | 웹 localStorage(`water-tracker-subtypes-v3`) 대체. (user_id, category_id, sub_type_id) unique |
+| `sub_type_customizations` | id, user_id FK, category_id | 카테고리 목록을 사용자가 직접 정했는지 표시. 빈 목록과 기본값 상태 구분 |
 
 모든 FK는 `on delete cascade`.
 
@@ -184,7 +185,7 @@ prefix `/api/v1`. `/auth/*`를 제외한 모든 엔드포인트는 `Authorizatio
 - 모든 리소스 조회·수정·삭제 쿼리에 JWT의 userId 조건을 넣는다. 타인 리소스 ID 접근은 404 (존재 여부 비노출)
 - 요청 본문의 userId는 받지 않는다
 - Bean Validation: amountMl 1~5000, categoryId enum, 닉네임·라벨 길이, 시각 `HH:mm`, 날짜 `yyyy-MM-dd`
-- 요청 제한 (Bucket4j 인메모리): 로그인·가입·재발송을 IP+이메일 기준으로 제한. 서버 재시작 시 초기화되는 것은 허용
+- 요청 제한 (자체 `RateLimiter` 인메모리): 로그인·가입·재발송을 IP+이메일 기준으로 제한. 서버 재시작 시 초기화되는 것은 허용
 - CORS 불허 (앱 전용). 웹 이관 시 추가
 
 ### 비밀값·로그
