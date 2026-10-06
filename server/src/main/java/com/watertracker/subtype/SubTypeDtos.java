@@ -17,6 +17,6 @@ public final class SubTypeDtos {
     public record SubTypeInput(@NotBlank @Size(max = 40) String id, @NotBlank @Size(max = 12) String label) {
     }
 
-    public record SubTypeReplaceRequest(@NotNull @Size(max = 20) List<@Valid SubTypeInput> items) {
+    public record SubTypeReplaceRequest(@NotNull @Size(max = 20) List<@NotNull @Valid SubTypeInput> items) {
     }
 }

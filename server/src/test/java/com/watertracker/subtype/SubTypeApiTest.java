@@ -73,5 +73,6 @@ class SubTypeApiTest extends IntegrationTest {
         replace("coffee", "{\"items\":[{\"id\":\"a\",\"label\":\"가\"},{\"id\":\"a\",\"label\":\"나\"}]}")
                 .andExpect(status().isBadRequest());
         replace("coffee", "{\"items\":[{\"id\":\"a\",\"label\":\"   \"}]}").andExpect(status().isBadRequest());
+        replace("coffee", "{\"items\":[null]}").andExpect(status().isBadRequest());
     }
 }
