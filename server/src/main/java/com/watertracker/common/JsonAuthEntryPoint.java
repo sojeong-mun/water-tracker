@@ -7,9 +7,16 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class JsonAuthEntryPoint implements AuthenticationEntryPoint {
+
+    private final JsonMapper jsonMapper;
+
+    public JsonAuthEntryPoint(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
+    }
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex)
@@ -21,7 +28,6 @@ public class JsonAuthEntryPoint implements AuthenticationEntryPoint {
         response.setStatus(code.status());
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType("application/json");
-        response.getWriter().write(
-                "{\"code\":\"" + code.name() + "\",\"message\":\"" + code.message() + "\",\"fieldErrors\":null}");
+        response.getWriter().write(jsonMapper.writeValueAsString(ErrorResponse.of(code)));
     }
 }

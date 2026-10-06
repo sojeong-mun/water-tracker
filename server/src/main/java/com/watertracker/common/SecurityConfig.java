@@ -58,7 +58,12 @@ public class SecurityConfig {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException("app.jwt.secret(JWT_SECRET)이 비어 있습니다");
         }
-        byte[] bytes = Base64.getDecoder().decode(secret);
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(secret);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("app.jwt.secret은 올바른 base64 값이어야 합니다");
+        }
         if (bytes.length < 32) {
             throw new IllegalStateException("app.jwt.secret은 base64 디코딩 후 32바이트 이상이어야 합니다");
         }
