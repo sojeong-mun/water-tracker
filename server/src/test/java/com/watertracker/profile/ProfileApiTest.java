@@ -95,4 +95,18 @@ class ProfileApiTest extends IntegrationTest {
         patchProfile("{\"weightKg\":0}").andExpect(status().isBadRequest());
         patchProfile("{\"dailyGoalMl\":50}").andExpect(status().isBadRequest());
     }
+
+    @Test
+    void 자동_목표의_최댓값은_10000으로_제한한다() throws Exception {
+        patchProfile("{\"weightKg\":400}")
+                .andExpect(jsonPath("$.weightKg").value(400))
+                .andExpect(jsonPath("$.dailyGoalMl").value(10000));
+    }
+
+    @Test
+    void 자동_목표의_최솟값은_100으로_제한한다() throws Exception {
+        patchProfile("{\"weightKg\":1}")
+                .andExpect(jsonPath("$.weightKg").value(1))
+                .andExpect(jsonPath("$.dailyGoalMl").value(100));
+    }
 }

@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 public final class ProfileDtos {
 
     static final String HH_MM = "^([01]\\d|2[0-3]):[0-5]\\d$";
+    public static final int MIN_GOAL_ML = 100;
+    public static final int MAX_GOAL_ML = 10000;
 
     private ProfileDtos() {
     }
