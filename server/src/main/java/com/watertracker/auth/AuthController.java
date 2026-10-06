@@ -28,6 +28,7 @@ public class AuthController {
     private static final int SIGNUP_LIMIT = 5;
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(5);
     private static final int LOGIN_LIMIT = 10;
+    private static final int LOGIN_IP_LIMIT = 50;
     private static final Duration RESEND_WINDOW = Duration.ofMinutes(10);
     private static final int RESEND_LIMIT = 5;
     private static final Duration SOCIAL_WINDOW = Duration.ofMinutes(5);
@@ -81,6 +82,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        rateLimiter.check("login-ip:" + http.getRemoteAddr(), LOGIN_IP_LIMIT, LOGIN_WINDOW);
         String key = "login:" + http.getRemoteAddr() + ":" + AccountService.normalizeEmail(request.email());
         rateLimiter.check(key, LOGIN_LIMIT, LOGIN_WINDOW);
         return passwordAuthService.login(request.email(), request.password());
