@@ -23,6 +23,9 @@ public class SummaryController {
     public record SummaryResponse(String date, long totalEffectiveMl, int dailyGoalMl, int streak) {
     }
 
+    private static final LocalDate MIN_DATE = LocalDate.of(2020, 1, 1);
+    private static final LocalDate MAX_DATE = LocalDate.of(2100, 12, 31);
+
     private final DrinkLogRepository drinkLogs;
     private final ProfileService profileService;
     private final DailyStatsService dailyStatsService;
@@ -49,10 +52,15 @@ public class SummaryController {
     }
 
     static LocalDate parseDate(String value) {
+        LocalDate parsed;
         try {
-            return LocalDate.parse(value);
+            parsed = LocalDate.parse(value);
         } catch (DateTimeParseException e) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR);
         }
+        if (parsed.isBefore(MIN_DATE) || parsed.isAfter(MAX_DATE)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR);
+        }
+        return parsed;
     }
 }

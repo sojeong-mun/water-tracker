@@ -143,4 +143,18 @@ class DrinkLogApiTest extends IntegrationTest {
         mvc.perform(delete("/api/v1/drink-logs/" + id).header("Authorization", bearer(other)))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void 허용_범위를_벗어난_loggedAt은_400() throws Exception {
+        create(user, "{\"categoryId\":\"water\",\"amountMl\":200,\"loggedAt\":\"2026-10-06T13:00:00+09:00\"}")
+                .andExpect(status().isBadRequest());
+        create(user, "{\"categoryId\":\"water\",\"amountMl\":200,\"loggedAt\":\"2019-12-31T12:00:00+09:00\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 허용_범위를_벗어난_조회_날짜는_400() throws Exception {
+        mvc.perform(get("/api/v1/drink-logs").param("date", "1900-01-01").header("Authorization", bearer(user)))
+                .andExpect(status().isBadRequest());
+    }
 }
