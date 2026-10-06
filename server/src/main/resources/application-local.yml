@@ -2,3 +2,9 @@
 app:
   jwt:
     secret: ${JWT_SECRET:bG9jYWwtZGV2LW9ubHktand0LXNlY3JldC1rZXktbm90LWZvci1wcm9kISE=}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

@@ -26,3 +26,9 @@ app:
     client-ids: ${GOOGLE_CLIENT_IDS:}
   kakao:
     app-id: ${KAKAO_APP_ID:0}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
