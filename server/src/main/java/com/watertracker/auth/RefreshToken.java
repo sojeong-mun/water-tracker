@@ -40,6 +40,10 @@ public class RefreshToken {
         this.revokedAt = now;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
     public UUID getUserId() {
         return userId;
     }

@@ -45,7 +45,10 @@ public class RefreshTokenService {
         if (!now.isBefore(token.getExpiresAt())) {
             throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
-        token.revoke(now);
+        if (tokens.revokeIfActive(token.getId(), now) == 0) {
+            tokens.revokeAllForUser(token.getUserId(), now);
+            throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
         return new Rotation(token.getUserId(), issue(token.getUserId()));
     }
 
