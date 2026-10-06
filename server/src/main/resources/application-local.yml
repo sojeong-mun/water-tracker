@@ -1,0 +1,4 @@
+# 로컬 개발 전용 값. 운영에서는 prod 프로필 + 환경변수를 쓴다.
+app:
+  jwt:
+    secret: ${JWT_SECRET:bG9jYWwtZGV2LW9ubHktand0LXNlY3JldC1rZXktbm90LWZvci1wcm9kISE=}

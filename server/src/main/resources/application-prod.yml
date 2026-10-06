@@ -1,0 +1,8 @@
+server:
+  # Caddy 리버스 프록시 뒤에서 실제 클라이언트 IP(X-Forwarded-For)를 요청 제한 키로 쓰기 위함
+  forward-headers-strategy: native
+spring:
+  mail:
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
