@@ -39,7 +39,7 @@ public class Profile {
         p.userId = userId;
         p.nickname = nickname;
         p.weightKg = weightKgOrNull != null ? weightKgOrNull : GoalCalculator.DEFAULT_WEIGHT_KG;
-        p.dailyGoalMl = weightKgOrNull != null ? GoalCalculator.dailyGoal(weightKgOrNull) : GoalCalculator.DEFAULT_GOAL_ML;
+        p.dailyGoalMl = weightKgOrNull != null ? GoalCalculator.autoGoal(weightKgOrNull) : GoalCalculator.DEFAULT_GOAL_ML;
         p.gender = "male";
         p.wakeTime = "07:00";
         p.sleepTime = "23:00";

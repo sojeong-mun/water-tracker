@@ -11,8 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private static final int MAX_NICKNAME_LENGTH = 12;
-    private static final int MIN_GOAL_ML = ProfileDtos.MIN_GOAL_ML;
-    private static final int MAX_GOAL_ML = ProfileDtos.MAX_GOAL_ML;
 
     private final ProfileRepository profiles;
 
@@ -51,9 +49,7 @@ public class ProfileService {
         boolean recalc = !p.isGoalIsManual()
                 && (req.weightKg() != null || Boolean.FALSE.equals(req.goalIsManual()));
         if (recalc) {
-            int calculated = GoalCalculator.dailyGoal(p.getWeightKg());
-            int clamped = Math.max(MIN_GOAL_ML, Math.min(MAX_GOAL_ML, calculated));
-            p.setDailyGoalMl(clamped);
+            p.setDailyGoalMl(GoalCalculator.autoGoal(p.getWeightKg()));
         }
         return p;
     }

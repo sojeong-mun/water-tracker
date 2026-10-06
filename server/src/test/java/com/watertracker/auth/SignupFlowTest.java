@@ -38,6 +38,14 @@ class SignupFlowTest extends IntegrationTest {
     }
 
     @Test
+    void 체중이_너무_크면_목표는_10000으로_제한된다() throws Exception {
+        signup("""
+                {"email":"b@test.com","password":"password123","nickname":"b","weightKg":400,"marketingConsent":false}
+                """);
+        assertThat(jdbc.queryForObject("select daily_goal_ml from profiles", Integer.class)).isEqualTo(10000);
+    }
+
+    @Test
     void 체중_없이_가입하면_목표는_2000() throws Exception {
         signup("""
                 {"email":"a@test.com","password":"password123","nickname":"a","marketingConsent":false}
