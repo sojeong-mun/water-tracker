@@ -5,6 +5,8 @@ import 'package:water_tracker/app.dart';
 import 'package:water_tracker/core/api/api_providers.dart';
 import 'package:water_tracker/core/api/app_exception.dart';
 
+import 'package:water_tracker/features/auth/auth_controller.dart';
+
 import '../../support/test_app.dart';
 
 ApiException _api(String code) => ApiException(statusCode: 400, code: code, message: '');
@@ -119,5 +121,55 @@ void main() {
 
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
     expect(find.text('다시 로그인해 주세요.'), findsOneWidget);
+  });
+
+  testWidgets('가입 서버 필드 오류는 필드를 고치면 한 번에 재제출된다', (tester) async {
+    final backend = TestBackend()
+      ..auth.signupError = const ApiException(
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: '',
+        fieldErrors: {'email': '이미 사용 중'},
+      );
+    await pumpTestApp(tester, backend);
+    await tester.tap(find.text('아직 계정이 없어요? 회원가입'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('signup-email')), 'dup@test.com');
+    await tester.enterText(find.byKey(const Key('signup-password')), 'password123');
+    await tester.enterText(find.byKey(const Key('signup-password-confirm')), 'password123');
+    await tester.enterText(find.byKey(const Key('signup-nickname')), '물요정');
+    await tester.ensureVisible(find.byKey(const Key('signup-terms')));
+    await tester.tap(find.byKey(const Key('signup-terms')));
+    await tester.ensureVisible(find.byKey(const Key('signup-submit')));
+    await tester.tap(find.byKey(const Key('signup-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('이미 사용 중'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byKey(const Key('signup-submit')))).clearSnackBars();
+    await tester.pumpAndSettle();
+    backend.auth.signupError = null;
+    await tester.enterText(find.byKey(const Key('signup-email')), 'new@test.com');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('signup-submit')));
+    await tester.tap(find.byKey(const Key('signup-submit')));
+    await tester.pumpAndSettle();
+
+    expect(backend.auth.calls, ['signup:dup@test.com', 'signup:new@test.com']);
+    expect(find.byKey(const Key('verify-resend')), findsOneWidget);
+  });
+
+  testWidgets('로그아웃하면 토큰을 지우고 로그인 화면으로 간다', (tester) async {
+    final backend = TestBackend(loggedIn: true);
+    await pumpTestApp(tester, backend);
+    final container = ProviderScope.containerOf(tester.element(find.byType(WaterTrackerApp)));
+
+    await container.read(authControllerProvider.notifier).logout();
+    await tester.pumpAndSettle();
+
+    expect(backend.storage.tokens, isNull);
+    expect(backend.auth.calls, ['logout:refresh-0']);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
   });
 }

@@ -41,7 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_submitting || !_formKey.currentState!.validate()) return;
     final email = _email.text.trim();
     setState(() => _submitting = true);
     try {
@@ -110,7 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: () => context.go('/signup'),
+                    onPressed: () => context.push('/signup'),
                     child: const Text('아직 계정이 없어요? 회원가입'),
                   ),
                 ],

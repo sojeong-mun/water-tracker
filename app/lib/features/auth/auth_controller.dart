@@ -36,8 +36,12 @@ class AuthController extends Notifier<AuthStatus> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
 
   Future<void> _restore() async {
-    final tokens = await _storage.read();
-    state = tokens == null ? AuthStatus.unauthenticated : AuthStatus.authenticated;
+    try {
+      final tokens = await _storage.read();
+      state = tokens == null ? AuthStatus.unauthenticated : AuthStatus.authenticated;
+    } catch (_) {
+      state = AuthStatus.unauthenticated;
+    }
   }
 
   Future<void> login(String email, String password) async {
@@ -53,17 +57,16 @@ class AuthController extends Notifier<AuthStatus> {
     state = AuthStatus.authenticated;
   }
 
-  /// 서버 로그아웃이 실패해도(네트워크 등) 기기에서는 로그아웃한다.
+  /// 서버 로그아웃이 실패해도(네트워크 등) 기기에서는 항상 로그아웃한다.
   Future<void> logout() async {
-    final tokens = await _storage.read();
-    if (tokens != null) {
-      try {
-        await _repo.logout(tokens.refreshToken);
-      } on AppException {
-        // 서버 refresh 토큰은 14일 뒤 만료되므로 무시한다
-      }
+    try {
+      final tokens = await _storage.read();
+      if (tokens != null) await _repo.logout(tokens.refreshToken);
+    } on AppException {
+      // 서버 refresh 토큰은 14일 뒤 만료되므로 무시한다
+    } finally {
+      await _storage.clear();
+      state = AuthStatus.unauthenticated;
     }
-    await _storage.clear();
-    state = AuthStatus.unauthenticated;
   }
 }

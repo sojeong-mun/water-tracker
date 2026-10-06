@@ -37,6 +37,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     super.dispose();
   }
 
+  void _clearServerError(String field) {
+    if (!_serverErrors.containsKey(field)) return;
+    setState(() => _serverErrors = {..._serverErrors}..remove(field));
+  }
+
   String? _weightError(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return null;
@@ -46,16 +51,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() {
-      _serverErrors = const {};
-      _termsError = !_terms;
-    });
+    if (_submitting) return;
+    setState(() => _termsError = !_terms);
     final valid = _formKey.currentState!.validate();
     if (!valid || !_terms) return;
 
     final email = _email.text.trim();
     final weightText = _weight.text.trim();
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _serverErrors = const {};
+    });
     try {
       await ref.read(authControllerProvider.notifier).signup(SignupInput(
             email: email,
@@ -84,7 +90,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('회원가입'),
-        leading: BackButton(onPressed: () => context.go('/login')),
+        leading: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go('/login')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -100,6 +106,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: '이메일'),
                   forceErrorText: _serverErrors['email'],
+                  onChanged: (_) => _clearServerError('email'),
                   validator: (v) => isValidEmail(v ?? '') ? null : '이메일 형식이 올바르지 않아요.',
                 ),
                 const SizedBox(height: 12),
@@ -109,7 +116,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   obscureText: true,
                   decoration: const InputDecoration(labelText: '비밀번호'),
                   forceErrorText: _serverErrors['password'],
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) {
+                    _clearServerError('password');
+                    setState(() {});
+                  },
                   validator: (v) => (v ?? '').length >= 8 ? null : '비밀번호는 8자 이상이어야 해요.',
                 ),
                 if (strength > 0) ...[
@@ -132,6 +142,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _nickname,
                   decoration: const InputDecoration(labelText: '닉네임'),
                   forceErrorText: _serverErrors['nickname'],
+                  onChanged: (_) => _clearServerError('nickname'),
                   validator: (v) => nicknameError(v ?? ''),
                 ),
                 const SizedBox(height: 12),
@@ -145,6 +156,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     helperText: '입력하면 하루 목표를 체중 × 33ml로 계산해요',
                   ),
                   forceErrorText: _serverErrors['weightKg'],
+                  onChanged: (_) => _clearServerError('weightKg'),
                   validator: _weightError,
                 ),
                 const SizedBox(height: 16),
