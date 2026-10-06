@@ -7,6 +7,7 @@ import '../../../core/error_messages.dart';
 import '../../../core/theme.dart';
 import '../auth_controller.dart';
 import '../validators.dart';
+import '../widgets/social_login_buttons.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -108,6 +109,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('로그인'),
                   ),
+                  const SizedBox(height: 20),
+                  const SocialLoginButtons(),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: () => context.push('/signup'),

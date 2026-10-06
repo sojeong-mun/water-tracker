@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/app.dart';
 import 'package:water_tracker/core/api/api_providers.dart';
 import 'package:water_tracker/core/auth/token_storage.dart';
+import 'package:water_tracker/features/auth/social_auth_client.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
 import 'package:water_tracker/data/repositories/badge_repository.dart';
@@ -32,6 +33,7 @@ class TestBackend {
   final badges = FakeBadgeRepository();
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
+  final social = FakeSocialAuthClient();
 
   List<Override> get overrides => [
         tokenStorageProvider.overrideWithValue(storage),
@@ -42,6 +44,7 @@ class TestBackend {
         badgeRepositoryProvider.overrideWithValue(badges),
         subTypeRepositoryProvider.overrideWithValue(subTypes),
         accountRepositoryProvider.overrideWithValue(account),
+        socialAuthClientProvider.overrideWithValue(social),
       ];
 }
 
@@ -52,4 +55,22 @@ Future<void> pumpTestApp(WidgetTester tester, TestBackend backend) async {
     child: const WaterTrackerApp(),
   ));
   await tester.pumpAndSettle();
+}
+
+class FakeSocialAuthClient implements SocialAuthClient {
+  String? googleToken = 'google-id-token';
+  String? kakaoToken = 'kakao-access-token';
+  Object? error;
+
+  @override
+  Future<String?> googleIdToken() async {
+    if (error != null) throw error!;
+    return googleToken;
+  }
+
+  @override
+  Future<String?> kakaoAccessToken() async {
+    if (error != null) throw error!;
+    return kakaoToken;
+  }
 }

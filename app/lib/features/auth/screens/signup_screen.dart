@@ -8,6 +8,7 @@ import '../../../data/repositories/auth_repository.dart';
 import '../auth_controller.dart';
 import '../password_strength.dart';
 import '../validators.dart';
+import '../widgets/social_login_buttons.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -191,6 +192,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Text('가입하기'),
                 ),
+                const SizedBox(height: 20),
+                const SocialLoginButtons(),
               ],
             ),
           ),

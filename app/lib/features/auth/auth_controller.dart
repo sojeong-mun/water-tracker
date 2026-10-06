@@ -4,6 +4,7 @@ import '../../core/api/api_providers.dart';
 import '../../core/api/app_exception.dart';
 import '../../core/auth/token_storage.dart';
 import '../../data/repositories/auth_repository.dart';
+import 'social_auth_client.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -46,6 +47,21 @@ class AuthController extends Notifier<AuthStatus> {
 
   Future<void> login(String email, String password) async {
     await signedIn(await _repo.login(email, password));
+  }
+
+  /// 사용자가 취소하면 false.
+  Future<bool> loginWithGoogle() async {
+    final idToken = await ref.read(socialAuthClientProvider).googleIdToken();
+    if (idToken == null) return false;
+    await signedIn(await _repo.loginWithGoogle(idToken));
+    return true;
+  }
+
+  Future<bool> loginWithKakao() async {
+    final accessToken = await ref.read(socialAuthClientProvider).kakaoAccessToken();
+    if (accessToken == null) return false;
+    await signedIn(await _repo.loginWithKakao(accessToken));
+    return true;
   }
 
   Future<void> signup(SignupInput input) => _repo.signup(input);
