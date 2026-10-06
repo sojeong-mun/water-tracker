@@ -6,6 +6,7 @@ import com.watertracker.common.ErrorCode;
 import com.watertracker.profile.Profile;
 import com.watertracker.profile.ProfileRepository;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Locale;
 import java.util.UUID;
@@ -16,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AccountService {
+
+    private static final int BCRYPT_MAX_BYTES = 72;
 
     private final UserRepository users;
     private final ProfileRepository profiles;
@@ -39,6 +42,9 @@ public class AccountService {
     @Transactional
     public User createEmailUser(String email, String rawPassword, String nickname, BigDecimal weightKg,
             boolean marketingConsent) {
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR);
+        }
         String normalized = normalizeEmail(email);
         if (users.existsByEmail(normalized)) {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);

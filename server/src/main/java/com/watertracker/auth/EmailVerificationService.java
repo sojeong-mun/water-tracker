@@ -1,16 +1,17 @@
 package com.watertracker.auth;
 
-import com.watertracker.common.ApiException;
 import com.watertracker.common.AppProperties;
-import com.watertracker.common.ErrorCode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class EmailVerificationService {
@@ -41,10 +42,25 @@ public class EmailVerificationService {
         Instant now = clock.instant();
         verifications.save(new EmailVerification(user.getId(), TokenHasher.sha256(raw), now.plus(TOKEN_TTL), now));
         String link = props.publicBaseUrl() + "/api/v1/auth/verify?token=" + raw;
+        String to = user.getEmail();
+        UUID userId = user.getId();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deliver(to, link, userId);
+                }
+            });
+        } else {
+            deliver(to, link, userId);
+        }
+    }
+
+    private void deliver(String to, String link, UUID userId) {
         try {
-            mailer.sendVerification(user.getEmail(), link);
+            mailer.sendVerification(to, link);
         } catch (MailException e) {
-            log.warn("인증 메일 발송 실패 userId={}", user.getId(), e);
+            log.warn("인증 메일 발송 실패 userId={} cause={}", userId, e.getClass().getSimpleName());
         }
     }
 
@@ -61,7 +77,7 @@ public class EmailVerificationService {
                 .orElse(false);
     }
 
-    /** 가입 여부를 드러내지 않도록 없는 이메일·이미 인증된 이메일도 조용히 성공 처리한다. */
+    /** 가입 여부를 드러내지 않도록 없는 이메일·이미 인증된 이메일·1분 내 재요청 모두 조용히 성공 처리한다. */
     @Transactional
     public void resend(String email) {
         User user = users.findByEmail(AccountService.normalizeEmail(email)).orElse(null);
@@ -69,11 +85,12 @@ public class EmailVerificationService {
             return;
         }
         Instant now = clock.instant();
-        verifications.findTopByUserIdOrderByCreatedAtDesc(user.getId())
+        boolean tooSoon = verifications.findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .filter(last -> last.getCreatedAt().plus(RESEND_INTERVAL).isAfter(now))
-                .ifPresent(last -> {
-                    throw new ApiException(ErrorCode.TOO_MANY_REQUESTS);
-                });
+                .isPresent();
+        if (tooSoon) {
+            return;
+        }
         sendVerification(user);
     }
 }

@@ -106,21 +106,30 @@ class SignupFlowTest extends IntegrationTest {
     }
 
     @Test
-    void 재발송은_1분에_한_번만_허용된다() throws Exception {
+    void 재발송은_1분_내_재요청이면_204지만_메일은_보내지_않는다() throws Exception {
         signup("""
                 {"email":"r@test.com","password":"password123","nickname":"r","marketingConsent":false}
                 """);
 
         mvc.perform(post("/api/v1/auth/resend-verification").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"r@test.com\"}"))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+                .andExpect(status().isNoContent());
+        assertThat(mailer.sent()).hasSize(1);
 
         clock.advance(Duration.ofSeconds(61));
         mvc.perform(post("/api/v1/auth/resend-verification").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"r@test.com\"}"))
                 .andExpect(status().isNoContent());
         assertThat(mailer.sent()).hasSize(2);
+    }
+
+    @Test
+    void 비밀번호가_72바이트를_넘으면_400() throws Exception {
+        mvc.perform(post("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"a@test.com","password":"%s","nickname":"a","marketingConsent":false}
+                        """.formatted("가".repeat(25))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     @Test
