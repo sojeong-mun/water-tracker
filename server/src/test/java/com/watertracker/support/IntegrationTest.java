@@ -49,6 +49,9 @@ public abstract class IntegrationTest {
     @Autowired
     protected JwtService jwtService;
 
+    @Autowired
+    protected com.watertracker.common.RateLimiter rateLimiter;
+
     protected MockMvc mvc;
 
     @BeforeEach
@@ -61,6 +64,7 @@ public abstract class IntegrationTest {
         mailer.clear();
         googleVerifier.clear();
         kakaoVerifier.clear();
+        rateLimiter.reset();
         jdbc.execute("TRUNCATE TABLE users CASCADE");
     }
 
