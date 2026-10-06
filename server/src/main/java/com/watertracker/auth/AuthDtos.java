@@ -30,6 +30,12 @@ public final class AuthDtos {
     public record RefreshRequest(@NotBlank String refreshToken) {
     }
 
+    public record GoogleLoginRequest(@NotBlank String idToken) {
+    }
+
+    public record KakaoLoginRequest(@NotBlank String accessToken) {
+    }
+
     public record TokenResponse(String accessToken, String refreshToken) {
     }
 }

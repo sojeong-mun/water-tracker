@@ -1,5 +1,7 @@
 package com.watertracker.auth;
 
+import com.watertracker.auth.AuthDtos.GoogleLoginRequest;
+import com.watertracker.auth.AuthDtos.KakaoLoginRequest;
 import com.watertracker.auth.AuthDtos.LoginRequest;
 import com.watertracker.auth.AuthDtos.RefreshRequest;
 import com.watertracker.auth.AuthDtos.ResendRequest;
@@ -24,9 +26,17 @@ public class AuthController {
     private final PasswordAuthService passwordAuthService;
     private final TokenIssuer tokenIssuer;
     private final RefreshTokenService refreshTokenService;
+    private final SocialAuthService socialAuthService;
+    private final GoogleTokenVerifier googleTokenVerifier;
+    private final KakaoTokenVerifier kakaoTokenVerifier;
 
     public AuthController(AccountService accountService, EmailVerificationService emailVerificationService,
-            PasswordAuthService passwordAuthService, TokenIssuer tokenIssuer, RefreshTokenService refreshTokenService) {
+            PasswordAuthService passwordAuthService, TokenIssuer tokenIssuer, RefreshTokenService refreshTokenService,
+            SocialAuthService socialAuthService, GoogleTokenVerifier googleTokenVerifier,
+            KakaoTokenVerifier kakaoTokenVerifier) {
+        this.socialAuthService = socialAuthService;
+        this.googleTokenVerifier = googleTokenVerifier;
+        this.kakaoTokenVerifier = kakaoTokenVerifier;
         this.accountService = accountService;
         this.emailVerificationService = emailVerificationService;
         this.passwordAuthService = passwordAuthService;
@@ -67,5 +77,15 @@ public class AuthController {
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
         refreshTokenService.revoke(request.refreshToken());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/social/google")
+    public TokenResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return socialAuthService.login(googleTokenVerifier.verify(request.idToken()));
+    }
+
+    @PostMapping("/social/kakao")
+    public TokenResponse kakao(@Valid @RequestBody KakaoLoginRequest request) {
+        return socialAuthService.login(kakaoTokenVerifier.verify(request.accessToken()));
     }
 }

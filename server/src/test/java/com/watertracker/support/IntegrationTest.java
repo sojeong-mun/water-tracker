@@ -38,6 +38,12 @@ public abstract class IntegrationTest {
     protected FakeVerificationMailer mailer;
 
     @Autowired
+    protected FakeGoogleTokenVerifier googleVerifier;
+
+    @Autowired
+    protected FakeKakaoTokenVerifier kakaoVerifier;
+
+    @Autowired
     protected AccountService accountService;
 
     @Autowired
@@ -53,6 +59,8 @@ public abstract class IntegrationTest {
                 .build();
         clock.reset();
         mailer.clear();
+        googleVerifier.clear();
+        kakaoVerifier.clear();
         jdbc.execute("TRUNCATE TABLE users CASCADE");
     }
 

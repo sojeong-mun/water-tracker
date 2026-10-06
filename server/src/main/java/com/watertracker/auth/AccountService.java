@@ -19,16 +19,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     static final int BCRYPT_MAX_BYTES = 72;
+    private static final int MAX_NICKNAME_LENGTH = 12;
+    private static final String FALLBACK_NICKNAME = "사용자";
 
     private final UserRepository users;
+    private final UserIdentityRepository identities;
     private final ProfileRepository profiles;
     private final BadgeSeeder badgeSeeder;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
-    public AccountService(UserRepository users, ProfileRepository profiles, BadgeSeeder badgeSeeder,
-            PasswordEncoder passwordEncoder, Clock clock) {
+    public AccountService(UserRepository users, UserIdentityRepository identities, ProfileRepository profiles,
+            BadgeSeeder badgeSeeder, PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
+        this.identities = identities;
         this.profiles = profiles;
         this.badgeSeeder = badgeSeeder;
         this.passwordEncoder = passwordEncoder;
@@ -58,6 +62,23 @@ public class AccountService {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         initializeUserData(user.getId(), nickname.trim(), weightKg);
+        return user;
+    }
+
+    public static String socialNickname(String raw) {
+        String trimmed = raw == null ? "" : raw.trim();
+        if (trimmed.isEmpty()) {
+            return FALLBACK_NICKNAME;
+        }
+        return trimmed.length() > MAX_NICKNAME_LENGTH ? trimmed.substring(0, MAX_NICKNAME_LENGTH) : trimmed;
+    }
+
+    @Transactional
+    public User createSocialUser(SocialProfile profile) {
+        User user = users.saveAndFlush(User.socialUser(clock.instant()));
+        identities.saveAndFlush(new UserIdentity(
+                user.getId(), profile.provider(), profile.providerUserId(), profile.email(), clock.instant()));
+        initializeUserData(user.getId(), socialNickname(profile.nickname()), null);
         return user;
     }
 
