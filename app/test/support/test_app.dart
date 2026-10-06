@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:water_tracker/app.dart';
+import 'package:water_tracker/core/api/api_providers.dart';
+import 'package:water_tracker/core/auth/token_storage.dart';
+import 'package:water_tracker/data/repositories/account_repository.dart';
+import 'package:water_tracker/data/repositories/auth_repository.dart';
+import 'package:water_tracker/data/repositories/badge_repository.dart';
+import 'package:water_tracker/data/repositories/drink_log_repository.dart';
+import 'package:water_tracker/data/repositories/profile_repository.dart';
+import 'package:water_tracker/data/repositories/sub_type_repository.dart';
+import 'package:water_tracker/data/repositories/summary_repository.dart';
+import 'package:water_tracker/main.dart' show noRetry;
+
+import 'fakes.dart';
+import 'memory_token_storage.dart';
+
+/// 위젯 테스트용 가짜 서버 묶음. loggedIn이면 토큰이 저장된 상태로 시작한다.
+class TestBackend {
+  TestBackend({bool loggedIn = false})
+      : storage = MemoryTokenStorage(
+          loggedIn ? const TokenPair(accessToken: 'access-0', refreshToken: 'refresh-0') : null,
+        );
+
+  final MemoryTokenStorage storage;
+  final auth = FakeAuthRepository();
+  final profile = FakeProfileRepository();
+  final drinks = FakeDrinkStore();
+  late final summary = FakeSummaryRepository(drinks);
+  late final drinkLogs = FakeDrinkLogRepository(drinks);
+  final badges = FakeBadgeRepository();
+  final subTypes = FakeSubTypeRepository();
+  final account = FakeAccountRepository();
+
+  List<Override> get overrides => [
+        tokenStorageProvider.overrideWithValue(storage),
+        authRepositoryProvider.overrideWithValue(auth),
+        profileRepositoryProvider.overrideWithValue(profile),
+        summaryRepositoryProvider.overrideWithValue(summary),
+        drinkLogRepositoryProvider.overrideWithValue(drinkLogs),
+        badgeRepositoryProvider.overrideWithValue(badges),
+        subTypeRepositoryProvider.overrideWithValue(subTypes),
+        accountRepositoryProvider.overrideWithValue(account),
+      ];
+}
+
+Future<void> pumpTestApp(WidgetTester tester, TestBackend backend) async {
+  await tester.pumpWidget(ProviderScope(
+    retry: noRetry,
+    overrides: backend.overrides,
+    child: const WaterTrackerApp(),
+  ));
+  await tester.pumpAndSettle();
+}

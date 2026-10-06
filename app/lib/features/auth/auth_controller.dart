@@ -1,0 +1,69 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_providers.dart';
+import '../../core/api/app_exception.dart';
+import '../../core/auth/token_storage.dart';
+import '../../data/repositories/auth_repository.dart';
+
+enum AuthStatus { unknown, authenticated, unauthenticated }
+
+final authControllerProvider = NotifierProvider<AuthController, AuthStatus>(AuthController.new);
+
+/// 세션 만료로 로그인 화면에 왔을 때 한 번 안내하기 위한 표시.
+final sessionNoticeProvider = NotifierProvider<SessionNotice, bool>(SessionNotice.new);
+
+class SessionNotice extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show() => state = true;
+
+  void consume() => state = false;
+}
+
+class AuthController extends Notifier<AuthStatus> {
+  @override
+  AuthStatus build() {
+    ref.listen(sessionExpiredProvider, (_, _) {
+      ref.read(sessionNoticeProvider.notifier).show();
+      state = AuthStatus.unauthenticated;
+    });
+    _restore();
+    return AuthStatus.unknown;
+  }
+
+  TokenStorage get _storage => ref.read(tokenStorageProvider);
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
+  Future<void> _restore() async {
+    final tokens = await _storage.read();
+    state = tokens == null ? AuthStatus.unauthenticated : AuthStatus.authenticated;
+  }
+
+  Future<void> login(String email, String password) async {
+    await signedIn(await _repo.login(email, password));
+  }
+
+  Future<void> signup(SignupInput input) => _repo.signup(input);
+
+  Future<void> resendVerification(String email) => _repo.resendVerification(email);
+
+  Future<void> signedIn(TokenPair tokens) async {
+    await _storage.save(tokens);
+    state = AuthStatus.authenticated;
+  }
+
+  /// 서버 로그아웃이 실패해도(네트워크 등) 기기에서는 로그아웃한다.
+  Future<void> logout() async {
+    final tokens = await _storage.read();
+    if (tokens != null) {
+      try {
+        await _repo.logout(tokens.refreshToken);
+      } on AppException {
+        // 서버 refresh 토큰은 14일 뒤 만료되므로 무시한다
+      }
+    }
+    await _storage.clear();
+    state = AuthStatus.unauthenticated;
+  }
+}
