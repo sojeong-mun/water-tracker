@@ -88,6 +88,28 @@ void main() {
     expect(sessionExpiredCalls, 0);
   });
 
+  test('refresh가 5xx면 세션을 유지한다', () async {
+    adapter.handler = (o) => o.path == '/api/v1/auth/refresh'
+        ? const FakeResponse(503, {'code': 'INTERNAL_ERROR', 'message': ''})
+        : _expired;
+
+    await expectLater(
+      client.get('/api/v1/me/profile'),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 503)),
+    );
+    expect(storage.tokens, isNotNull);
+    expect(sessionExpiredCalls, 0);
+  });
+
+  test('refresh 응답 본문이 토큰 쌍이 아니면 세션을 유지한다', () async {
+    adapter.handler = (o) =>
+        o.path == '/api/v1/auth/refresh' ? const FakeResponse(200, {'unexpected': true}) : _expired;
+
+    await expectLater(client.get('/api/v1/me/profile'), throwsA(isA<ApiException>()));
+    expect(storage.tokens, isNotNull);
+    expect(sessionExpiredCalls, 0);
+  });
+
   test('TOKEN_EXPIRED가 아닌 401은 refresh하지 않는다', () async {
     adapter.handler = (_) => const FakeResponse(401, {'code': 'UNAUTHORIZED', 'message': '로그인이 필요합니다.'});
 

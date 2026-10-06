@@ -50,13 +50,16 @@ class AuthInterceptor extends QueuedInterceptor {
         fresh = TokenPair.fromJson(response.data as Map<String, dynamic>);
         await storage.save(fresh);
       } on DioException catch (e) {
-        if (e.response == null) {
-          // 네트워크 오류는 세션을 끊을 이유가 아니다
+        if (e.response?.statusCode != 401) {
+          // 네트워크 오류·5xx·429 같은 일시 오류는 세션을 끊을 이유가 아니다
           handler.next(e);
           return;
         }
         await storage.clear();
         onSessionExpired();
+        handler.next(err);
+        return;
+      } on TypeError {
         handler.next(err);
         return;
       }
