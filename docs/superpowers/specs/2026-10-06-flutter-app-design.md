@@ -28,7 +28,7 @@
 - 차트: `fl_chart`
 - 알림: `flutter_local_notifications` + `timezone`
 - 소셜: `google_sign_in`, `kakao_flutter_sdk_user`
-- 폰트: Noto Sans KR (앱 번들 포함)
+- 폰트: 플랫폼 기본 한글 폰트 (Android 기본이 Noto Sans CJK KR이라 번들하지 않음)
 - 테스트: `flutter_test`, 가짜 HTTP 어댑터, provider override
 
 버전은 구현 계획 단계에서 pub.dev 최신 안정판을 확인해 고정한다.
@@ -40,7 +40,6 @@ app/
 ├── pubspec.yaml
 ├── android/                 # applicationId com.watertracker.app
 ├── ios/                     # 공통 코드 유지만
-├── assets/fonts/            # Noto Sans KR
 ├── lib/
 │   ├── main.dart
 │   ├── app.dart             # MaterialApp.router, 테마
@@ -53,10 +52,10 @@ app/
 │   │   └── error_messages.dart  # 오류 code → 한국어 문구
 │   ├── shared/
 │   │   ├── categories.dart  # 카테고리 4종(id, 이름, 계수, 색, 아이콘)
-│   │   ├── subtypes.dart    # 기본 세부 종류, 사이즈 프리셋, 카페인 표
-│   │   ├── caffeine.dart    # 카페인·추가 권장 수분량 계산
+│   │   ├── subtypes.dart    # 기본 세부 종류, 사이즈 프리셋, 카페인·추가 권장 수분량 계산
 │   │   ├── titles.dart      # 배지 수 → 타이틀
 │   │   └── widgets/         # 오류·빈 상태·로딩 공용 위젯
+│   ├── data/                # 모델·Repository·공용 데이터 provider (홈·내 정보가 함께 씀)
 │   └── features/
 │       ├── auth/            # 로그인·가입·인증 안내
 │       ├── home/            # 오늘 요약·빠른 기록·기록 목록·수정
@@ -66,7 +65,7 @@ app/
 └── test/
 ```
 
-기능 폴더 내부는 `data/`(Repository·모델), `providers.dart`, `screens/`, `widgets/`로 나눈다.
+기능 폴더 내부는 컨트롤러(provider), `screens/`, `widgets/`로 나눈다. 모델·Repository는 여러 기능이 함께 쓰므로 `lib/data/`에 모은다.
 
 ## 4. 화면·내비게이션
 
@@ -92,7 +91,7 @@ app/
 - 커피·차·음료: 세부 종류 선택, 사이즈 프리셋, 카페인과 추가 권장 수분량 표시, 세부 종류 편집 (웹 `DrinkDetailSheet`, `SubTypeEditModal`. 기본값·프리셋·카페인 수치는 웹 `src/constants/subtypes.ts`를 그대로 사용)
 - 축하 다이얼로그
   - 기록 응답의 `newBadges`가 비어 있지 않으면 배지 획득 다이얼로그
-  - 기록 전 오늘 합계 < 목표이고 기록 후 합계 ≥ 목표이면 목표 달성 다이얼로그 (기록 시각이 오늘일 때만)
+  - 기록 전 오늘 합계 < 목표이고 기록 후 합계 ≥ 목표이면 목표 달성 다이얼로그 (기록 날짜가 오늘이고, 앱 실행 중 그날 아직 띄우지 않았을 때 1회 — 웹 `goalShownRef`와 같음)
 
 ### 리포트 (웹 `Report.tsx` 지표 기준)
 
@@ -116,6 +115,7 @@ app/
 
 - 프로필 카드: 닉네임(수정), 타이틀 (배지 0개 "물 새내기", 1개 이상 "초보 마심이", 3개 이상 "열심 마심이", 5개 이상 "프로 마심이", 6개 "수분 마스터")
 - 목표: 몸무게, 자동/수동 전환, 수동 목표 입력(100~10000ml)
+- 생활 패턴: 기상·취침 시각 (웹 MyPage와 같음)
 - 알림: 켜기·끄기, 시작·종료 시각, 간격(30·60·90·120·180분)
 - 배지 목록 (달성·미달성)
 - 로그아웃, 데이터 초기화 (확인 다이얼로그)
