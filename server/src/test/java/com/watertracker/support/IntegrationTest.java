@@ -36,5 +36,6 @@ public abstract class IntegrationTest {
                 .defaultResponseCharacterEncoding(StandardCharsets.UTF_8)
                 .build();
         clock.reset();
+        jdbc.execute("TRUNCATE TABLE users CASCADE");
     }
 }
