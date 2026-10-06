@@ -53,6 +53,8 @@ cd server
 | `GOOGLE_CLIENT_IDS` | 허용할 Google OAuth 클라이언트 ID 목록 (쉼표 구분, Android·iOS·웹 클라이언트) |
 | `KAKAO_APP_ID` | Kakao Developers 앱 ID (숫자) |
 
+prod 프로필에서 `DB_*`, `SMTP_*`, `PUBLIC_BASE_URL`, `MAIL_FROM`, `JWT_SECRET`은 모두 필수이며 기본값이 없다. 하나라도 누락되면 기동에 실패한다(기본값으로 조용히 오동작하는 사고 방지). `GOOGLE_CLIENT_IDS`·`KAKAO_APP_ID`는 소셜 로그인을 쓸 때만 설정한다.
+
 값은 저장소에 커밋하지 않는다. 키 목록은 `.env.example` 참고.
 
 ## 외부 콘솔 설정
