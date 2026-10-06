@@ -12,4 +12,10 @@ public class TestFakesConfig {
     MutableClock testClock() {
         return new MutableClock();
     }
+
+    @Bean
+    @Primary
+    FakeVerificationMailer fakeVerificationMailer() {
+        return new FakeVerificationMailer();
+    }
 }
