@@ -33,15 +33,15 @@
 
 ## 2. DB 스키마
 
-Flyway `V3__groups.sql`. 모든 FK는 `on delete cascade`.
+Flyway `V3__friend_groups.sql`. 모든 FK는 `on delete cascade`. 그룹 테이블명은 SQL 키워드(`GROUPS`)를 피해 `friend_groups`로 한다. 모든 테이블은 기존 관례대로 `id uuid` PK를 두고 자연키는 unique 제약으로 건다(JPA 매핑 단순화, `on conflict` upsert 사용).
 
 | 테이블 | 컬럼 | 제약 |
 |---|---|---|
-| `groups` | id uuid PK, name text, invite_code text, owner_id → users, created_at | name 1~20자, invite_code unique |
-| `group_members` | group_id → groups, user_id → users, joined_at | PK(group_id, user_id), index(user_id) |
-| `daily_goals` | user_id → users, log_date date, goal_ml int | PK(user_id, log_date), goal_ml 100~10000 |
-| `challenges` | id uuid PK, group_id → groups, creator_id → users, title text, bet_text text, start_date, end_date, target_days int, created_at | title 1~20자, bet_text 0~50자, end_date ≥ start_date, 기간(end−start+1) ≤ 31일, 1 ≤ target_days ≤ 기간 |
-| `challenge_participants` | challenge_id → challenges, user_id → users, joined_at | PK(challenge_id, user_id) |
+| `friend_groups` | id uuid PK, name text, invite_code text, owner_id → users, created_at | name 1~20자, invite_code unique |
+| `group_members` | id uuid PK, group_id → friend_groups, user_id → users, joined_at | unique(group_id, user_id), index(user_id) |
+| `daily_goals` | id uuid PK, user_id → users, log_date date, goal_ml int | unique(user_id, log_date), goal_ml 100~10000 |
+| `challenges` | id uuid PK, group_id → friend_groups, creator_id → users, title text, bet_text text, start_date, end_date, target_days int, created_at | title 1~20자, bet_text 0~50자, end_date ≥ start_date, 기간(end−start+1) ≤ 31일, 1 ≤ target_days ≤ 기간 |
+| `challenge_participants` | id uuid PK, challenge_id → challenges, user_id → users, joined_at | unique(challenge_id, user_id) |
 
 ## 3. 비즈니스 규칙
 
@@ -128,7 +128,7 @@ prefix `/api/v1`, 전부 `Authorization: Bearer <access JWT>` 필수.
 
 ### 동시성
 
-- 그룹 참여·생성 시 인원/그룹 수 검사 전에 대상 `groups` 행을 `SELECT ... FOR UPDATE`로 잠근다(동시 참여로 11명이 되는 것 방지)
+- 그룹 참여·생성 시 인원/그룹 수 검사 전에 대상 `friend_groups` 행을 `SELECT ... FOR UPDATE`로 잠근다(동시 참여로 11명이 되는 것 방지)
 - 1인 3그룹 제한은 사용자 기준 검사이므로, 같은 사용자의 동시 요청은 `users` 행 잠금으로 직렬화한다
 - 챌린지 생성 시 그룹 행을 잠가 진행/예정 1개 제한을 보장한다
 
@@ -138,7 +138,7 @@ prefix `/api/v1`, 전부 `Authorization: Bearer <access JWT>` 필수.
 
 | 패키지 | 구성 |
 |---|---|
-| `group/` | `Group`, `GroupMember`, 리포지토리, `GroupService`, `GroupController`, `GroupDtos`, `InviteCodeGenerator` |
+| `group/` | `FriendGroup`, `GroupMember`, 리포지토리, `GroupService`, `GroupController`, `GroupDtos`, `InviteCodeGenerator` |
 | `challenge/` | `Challenge`, `ChallengeParticipant`, 리포지토리, `ChallengeService`, `ChallengeController`, `ChallengeDtos`, `ChallengeStatus` |
 | `stats/` | `DailyGoal`(엔티티·리포지토리), `DailyGoalService`(ensure·upsertToday), `GroupStatsService`(판정 목표·현황판·랭킹·챌린지 집계 공용) |
 
@@ -161,9 +161,9 @@ prefix `/api/v1`, 전부 `Authorization: Bearer <access JWT>` 필수.
 | 오늘 탭 | 멤버 리스트: 닉네임·진행 바·섭취량/판정 목표·streak, 나를 상단 고정 | 기록 없는 멤버는 0%. "그룹 판정 목표" 표기 |
 | 랭킹 탭 | 이번 주/지난 주 토글, 순위·달성 일수·평균 달성률, 1~3위 강조 | 동점은 같은 순위 |
 | 챌린지 탭 | 진행/예정 카드 + 종료 목록, 방장에게 [챌린지 만들기] | 예정: [참여]/[참여 취소], 진행: 내 진행 n/N일 |
-| 챌린지 상세 `/challenges/:id` | 제목·내기 문구·기간·목표 N일, 참여자별 달성 일수·성공 여부 | 종료 시 성공/실패 강조 |
+| 챌린지 상세 `/groups/:groupId/challenges/:challengeId` | 제목·내기 문구·기간·목표 N일, 참여자별 달성 일수·성공 여부 | 종료 시 성공/실패 강조 |
 | 그룹 설정 | 방장: 이름 수정·코드 재발급·강퇴·삭제 / 멤버: 탈퇴 | 파괴적 동작은 확인 다이얼로그 |
-| 시트·다이얼로그 | 그룹 만들기, 코드 참여, 챌린지 만들기(제목·내기·날짜 범위·N일), 초대코드(복사·공유) | 서버 ErrorCode → 한국어 메시지 (`core/error_messages.dart` 확장) |
+| 시트·다이얼로그 | 그룹 만들기, 코드 참여, 챌린지 만들기(제목·내기·시작일·기간 일수·목표 N일), 초대코드(복사·공유) | 서버 ErrorCode → 한국어 메시지 (`core/error_messages.dart` 확장) |
 
 ### 데이터 흐름
 
