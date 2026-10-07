@@ -103,5 +103,15 @@ prod 프로필에서 `DB_*`, `SMTP_*`, `PUBLIC_BASE_URL`, `MAIL_FROM`, `JWT_SECR
 | GET | `/api/v1/drink-logs?date=` 또는 `?from=&to=` | Bearer |
 | POST | `/api/v1/drink-logs` | Bearer |
 | PATCH/DELETE | `/api/v1/drink-logs/{id}` | Bearer |
+| GET/POST | `/api/v1/groups` | Bearer |
+| POST | `/api/v1/groups/join` | Bearer |
+| GET/PATCH/DELETE | `/api/v1/groups/{id}` | Bearer |
+| POST | `/api/v1/groups/{id}/invite-code` | Bearer |
+| DELETE | `/api/v1/groups/{id}/members/me` | Bearer |
+| DELETE | `/api/v1/groups/{id}/members/{userId}` | Bearer |
+| GET | `/api/v1/groups/{id}/ranking?week=this\|last` | Bearer |
+| GET/POST | `/api/v1/groups/{groupId}/challenges` | Bearer |
+| GET/DELETE | `/api/v1/challenges/{id}` | Bearer |
+| POST/DELETE | `/api/v1/challenges/{id}/participants/me` | Bearer |
 
 오류 응답: `{ "code": "...", "message": "...", "fieldErrors": {...} | null }`. 코드 목록은 `common/ErrorCode.java`.
