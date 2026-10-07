@@ -2,6 +2,8 @@
 
 Flutter 앱용 REST API. 설계: `docs/superpowers/specs/2026-10-06-spring-server-design.md`
 
+운영 배포(Oracle VM, HTTPS, 백업)는 `deploy/README.md`를 따른다.
+
 ## 필요 도구
 
 - JDK 21
