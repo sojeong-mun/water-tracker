@@ -8,6 +8,7 @@ import 'package:water_tracker/core/api/api_providers.dart';
 import 'package:water_tracker/core/auth/token_storage.dart';
 import 'package:water_tracker/core/theme.dart';
 import 'package:water_tracker/features/auth/social_auth_client.dart';
+import 'package:water_tracker/features/notifications/reminder_scheduler.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
 import 'package:water_tracker/data/repositories/badge_repository.dart';
@@ -38,6 +39,7 @@ class TestBackend {
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
   final social = FakeSocialAuthClient();
+  final reminders = FakeReminderScheduler();
   DateTime now = DateTime(2026, 10, 6, 12);
 
   List<Override> get overrides => [
@@ -51,6 +53,7 @@ class TestBackend {
         accountRepositoryProvider.overrideWithValue(account),
         socialAuthClientProvider.overrideWithValue(social),
         clockProvider.overrideWithValue(() => now),
+        reminderSchedulerProvider.overrideWithValue(reminders),
       ];
 }
 
@@ -104,4 +107,20 @@ Future<void> pumpHost(
   ));
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+class FakeReminderScheduler implements ReminderScheduler {
+  bool granted = true;
+  final applied = <({bool enabled, String start, String end, int intervalMin})>[];
+  int cancelCalls = 0;
+
+  @override
+  Future<bool> requestPermission() async => granted;
+
+  @override
+  Future<void> apply({required bool enabled, required String start, required String end, required int intervalMin}) async =>
+      applied.add((enabled: enabled, start: start, end: end, intervalMin: intervalMin));
+
+  @override
+  Future<void> cancelAll() async => cancelCalls++;
 }

@@ -10,6 +10,7 @@ import '../auth/auth_controller.dart';
 import 'my_actions.dart';
 import 'widgets/badge_grid.dart';
 import 'widgets/goal_section.dart';
+import 'widgets/notification_section.dart';
 import 'widgets/profile_card.dart';
 
 class MyScreen extends ConsumerWidget {
@@ -57,6 +58,8 @@ class MyScreen extends ConsumerWidget {
           ProfileCard(profile: p, earnedBadges: earned),
           section('목표·생활 패턴'),
           GoalSection(profile: p),
+          section('알림'),
+          NotificationSection(profile: p),
           section('배지 $earned/${badges.length}'),
           BadgeGrid(badges: badges),
           section('계정'),

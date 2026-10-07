@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_providers.dart';
 import '../../core/api/app_exception.dart';
 import '../../core/auth/token_storage.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../notifications/reminder_scheduler.dart';
 import 'social_auth_client.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -81,6 +83,12 @@ class AuthController extends Notifier<AuthStatus> {
     } on AppException {
       // 서버 refresh 토큰은 14일 뒤 만료되므로 무시한다
     } finally {
+      try {
+        await ref.read(reminderSchedulerProvider).cancelAll();
+      } catch (e) {
+        // 알림 취소 실패가 로그아웃을 막으면 안 된다
+        debugPrint('알림 취소 실패: ${e.runtimeType}');
+      }
       await _storage.clear();
       state = AuthStatus.unauthenticated;
     }
