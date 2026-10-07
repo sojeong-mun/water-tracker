@@ -70,11 +70,13 @@ dump=$(printf '%s\n' "$out" | sed -n 's/^BACKUP_FILE=//p' | tail -n 1)
 log "리허설: 백업 후 데이터 변경"
 psql_value "insert into users (email) values ('rehearsal@example.com')" > /dev/null
 [[ "$(psql_value 'select count(*) from users')" == "2" ]] || fail "테스트 사용자 삽입 실패"
+psql_value "create table extra_t (id int)" > /dev/null
 
 log "리허설: 복원"
 bash "$SCRIPTS_DIR/restore.sh" "$dump" || fail "restore.sh 실패"
 [[ "$(psql_value "select count(*) from users where email = 'rehearsal@example.com'")" == "0" ]] || fail "복원 후에도 백업 이후 데이터가 남아 있음"
 [[ "$(psql_value "select count(*) from users where email = 'kept@example.com'")" == "1" ]] || fail "복원 후 백업 시점 데이터가 돌아오지 않음"
+[[ "$(psql_value "select count(*) from information_schema.tables where table_schema='public' and table_name='extra_t'")" == "0" ]] || fail "복원 후 백업 이후 생성된 테이블이 남아 있음"
 ls "$BACKUP_DIR"/*-prerestore.dump > /dev/null 2>&1 || fail "복원 전 백업이 없음"
 code=$(http_code -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' \
   -d '{"email":"nobody@example.com","password":"wrong-password"}')

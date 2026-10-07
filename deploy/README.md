@@ -28,17 +28,13 @@ PC Git Bash: `ssh -i ~/.ssh/oracle_water_tracker ubuntu@<VM 공인 IP>`
 
 ```bash
 sudo timedatectl set-timezone Asia/Seoul
+sudo systemctl restart cron
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl git rclone unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades   # Yes 선택
-
-# Docker 공식 설치 스크립트
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"
-exit   # 다시 접속해야 docker 그룹이 적용된다
 ```
 
-다시 접속 후 VM 방화벽(80·443) 확인:
+VM 방화벽(80·443) 확인:
 
 ```bash
 sudo iptables -L INPUT --line-numbers -n
@@ -51,6 +47,17 @@ sudo iptables -I INPUT N -m state --state NEW -p tcp --dport 80 -j ACCEPT
 sudo iptables -I INPUT N -m state --state NEW -p tcp --dport 443 -j ACCEPT
 sudo netfilter-persistent save
 ```
+
+배포 후에도 80·443 접속이 안 되면 `sudo iptables -L FORWARD -n` 도 확인한다 (Docker 게시 포트는 FORWARD 체인을 지난다).
+
+```bash
+# Docker 공식 설치 스크립트
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+exit   # 다시 접속해야 docker 그룹이 적용된다
+```
+
+다시 접속 후 SSH 비밀번호 로그인이 꺼져 있는지 확인: `sudo sshd -T | grep -i passwordauthentication` → `no`
 
 ## 3. 저장소 받기 (배포 키, 읽기 전용)
 
@@ -91,6 +98,8 @@ nano .env
 | `SMTP_PASSWORD` | Gmail 앱 비밀번호(공백 제거) |
 | `GOOGLE_CLIENT_IDS`, `KAKAO_APP_ID` | 소셜 로그인을 쓸 때만 (안 쓰면 빈 값 / `0`) |
 
+`.env` 사본을 비밀번호 관리자에 보관해 두면 VM을 잃었을 때 이전이 쉽다.
+
 ## 5. 첫 배포와 예약 작업
 
 ### 5-1. Google Drive 백업 원격 (rclone crypt)
@@ -124,7 +133,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://<이름>.duckdns.org/actuator/h
 ### 5-3. 백업 cron
 
 ```bash
-mkdir -p ~/backups
+mkdir -p ~/backups && chmod 700 ~/backups
 bash ~/water-tracker/deploy/scripts/backup.sh   # 수동 1회 확인 (마지막 줄 BACKUP_FILE=...)
 crontab -e
 ```
@@ -144,6 +153,7 @@ crontab -e
 | 작업 | 명령 (`~/water-tracker`에서) |
 |---|---|
 | 업데이트 배포 | `bash deploy/scripts/deploy.sh` |
+| 업로드 실패로 배포가 멈출 때 | `SKIP_UPLOAD=1 bash deploy/scripts/deploy.sh` (로컬 배포 직전 백업은 남는다) |
 | 상태 | `docker compose -f deploy/docker-compose.yml ps` |
 | 서버 로그 | `docker compose -f deploy/docker-compose.yml logs --tail 200 server` |
 | 재시작 | `docker compose -f deploy/docker-compose.yml restart server` |
@@ -175,6 +185,8 @@ git checkout <이전 커밋>
 NO_START=1 bash deploy/scripts/restore.sh ~/backups/<파일>-predeploy.dump
 ```
 
+복원이 실패하면(종료 코드 1) 다음 단계(deploy.sh)로 넘어가지 않는다. DB는 새 스키마 그대로이므로, 원인을 해결한 뒤 복원부터 다시 한다.
+
 그다음(마이그레이션이 없었다면 바로) 이전 코드를 배포한다:
 
 ```bash
@@ -185,7 +197,7 @@ SKIP_PULL=1 bash deploy/scripts/deploy.sh
 
 ## 8. 새 VM으로 이전
 
-1. 1·2·3·4장으로 새 VM 준비 (`.env`는 기존 값 그대로)
+1. 1·2·3·4장으로 새 VM 준비 (`.env`: `POSTGRES_PASSWORD`는 새로 생성해도 된다(`--no-owner` 복원). `JWT_SECRET`을 새로 만들면 기존 로그인이 풀려 사용자가 다시 로그인해야 한다. Gmail 앱 비밀번호·DuckDNS 토큰은 각 서비스에서 다시 확인한다)
 2. 5-1 rclone 설정 — crypt는 **기존 password·salt를 그대로 입력**(`y`로 직접 입력)
 3. `bash deploy/scripts/deploy.sh` (빈 DB로 기동)
 4. 7장 Drive 백업 복원
@@ -201,11 +213,13 @@ SKIP_PULL=1 bash deploy/scripts/deploy.sh
 
 ## 10. 배포 완료 체크리스트
 
+실기기용 release APK 빌드는 `app/README.md`의 "release 빌드 (지인 배포)" 절을 따른다 (`API_BASE_URL=https://<이름>.duckdns.org`).
+
 - [ ] `https://<이름>.duckdns.org` 인증서 정상(브라우저 경고 없음)
 - [ ] `/actuator/health` 외부 404
 - [ ] 실제 Gmail로 인증 메일 수신, 링크로 인증 완료
 - [ ] 실기기 release APK: 가입·로그인 → 기록·리포트·내 정보 동작
-- [ ] 요청 제한이 실제 클라이언트 IP 기준: PC에서 `resend-verification`을 6번 연속 요청해 429를 받은 직후, 휴대폰(모바일 데이터)에서 가입이 정상 동작
+- [ ] 요청 제한이 실제 클라이언트 IP 기준: PC에서 아래 명령으로 resend-verification 429를 받은 직후, 휴대폰(Wi-Fi 끄고 모바일 데이터)으로 앱의 인증 대기 화면에서 "재전송"을 눌러 성공 안내가 나오는지 확인 (같은 IP로 묶였다면 휴대폰도 429)
   ```bash
   for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<이름>.duckdns.org/api/v1/auth/resend-verification -H "Content-Type: application/json" -d '{"email":"nobody@example.com"}'; done   # 마지막이 429
   ```

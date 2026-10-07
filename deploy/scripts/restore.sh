@@ -12,7 +12,7 @@ if [[ -z "$dump" || ! -s "$dump" ]]; then
 fi
 
 log "복원 전 현재 상태 백업"
-backup_out=$(bash "$SCRIPTS_DIR/backup.sh" prerestore)
+backup_out=$(SKIP_UPLOAD=1 bash "$SCRIPTS_DIR/backup.sh" prerestore)
 printf '%s\n' "$backup_out"
 prerestore_file=$(printf '%s\n' "$backup_out" | sed -n 's/^BACKUP_FILE=//p' | tail -n 1)
 
@@ -21,7 +21,7 @@ log "서버 중지"
 
 log "복원: $(basename "$dump")"
 if ! "${COMPOSE[@]}" exec -T postgres sh -c \
-  'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --single-transaction --no-owner' < "$dump"; then
+  '{ echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"; pg_restore --no-owner -f -; } | psql -v ON_ERROR_STOP=1 --single-transaction -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$dump"; then
   log "복원 실패: DB는 단일 트랜잭션으로 변경되지 않음"
   "${COMPOSE[@]}" start server
   log "복원 전 백업: $prerestore_file"
