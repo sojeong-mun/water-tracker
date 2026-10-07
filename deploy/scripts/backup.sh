@@ -34,7 +34,8 @@ find "$BACKUP_DIR" -maxdepth 1 -name 'watertracker-*.dump' -mtime +"$LOCAL_KEEP_
 # 업로드가 실패해도 로컬 백업은 이미 남아 있다. cron 로그에 실패를 남기고 종료 코드로 알린다
 if [[ "${SKIP_UPLOAD:-0}" != "1" ]]; then
   if rclone copy "$file" "$RCLONE_REMOTE"; then
-    rclone delete --min-age "$REMOTE_KEEP_AGE" "$RCLONE_REMOTE"
+    rclone delete --min-age "$REMOTE_KEEP_AGE" --include 'watertracker-*.dump' "$RCLONE_REMOTE" \
+      || log "원격 오래된 백업 정리 실패: $RCLONE_REMOTE"
     log "원격 업로드 완료: $RCLONE_REMOTE"
   else
     log "원격 업로드 실패: $RCLONE_REMOTE"
