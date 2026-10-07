@@ -7,6 +7,8 @@ import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/signup_screen.dart';
 import '../features/auth/screens/splash_screen.dart';
 import '../features/auth/screens/verify_pending_screen.dart';
+import '../features/groups/group_detail_screen.dart';
+import '../features/groups/groups_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/my/my_screen.dart';
 import '../features/report/report_screen.dart';
@@ -47,6 +49,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/report', builder: (_, _) => const ReportScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/groups',
+              builder: (_, _) => const GroupsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':groupId',
+                  builder: (_, state) => GroupDetailScreen(groupId: state.pathParameters['groupId']!),
+                ),
+              ],
+            ),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: '/my', builder: (_, _) => const MyScreen())]),
         ],
       ),

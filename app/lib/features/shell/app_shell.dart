@@ -42,6 +42,8 @@ class AppShell extends ConsumerWidget {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
           NavigationDestination(
               icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: '리포트'),
+          NavigationDestination(
+              key: Key('nav-groups'), icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: '그룹'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
         ],
       ),
