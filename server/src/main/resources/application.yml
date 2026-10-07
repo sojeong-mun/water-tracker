@@ -42,5 +42,6 @@ management:
     health:
       show-details: never
   health:
+    # 켜두면 헬스체크마다 SMTP에 접속해, 메일 서버 일시 장애가 서버 전체 unhealthy로 번진다
     mail:
       enabled: false
