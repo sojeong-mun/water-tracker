@@ -1,0 +1,5 @@
+# 복사해서 android/key.properties로 저장한다 (git 제외). keystore 파일은 저장소 밖에 두고 백업한다.
+storeFile=C:/Users/<사용자>/keys/water-tracker-release.jks
+storePassword=
+keyAlias=water-tracker
+keyPassword=
