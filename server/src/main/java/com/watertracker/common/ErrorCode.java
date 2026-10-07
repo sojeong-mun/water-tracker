@@ -15,6 +15,8 @@ public enum ErrorCode {
     GROUP_FULL(409, "그룹 인원이 가득 찼습니다."),
     GROUP_LIMIT_EXCEEDED(409, "참여할 수 있는 그룹 수를 넘었습니다."),
     ALREADY_GROUP_MEMBER(409, "이미 참여 중인 그룹입니다."),
+    ACTIVE_CHALLENGE_EXISTS(409, "진행 중이거나 예정된 챌린지가 있습니다."),
+    CHALLENGE_NOT_JOINABLE(409, "이미 시작된 챌린지입니다."),
     TOO_MANY_REQUESTS(429, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
     INTERNAL_ERROR(500, "일시적인 오류가 발생했습니다.");
 
