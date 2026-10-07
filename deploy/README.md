@@ -119,7 +119,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<이름>.duckdns.org/ap
 curl -s -o /dev/null -w "%{http_code}\n" https://<이름>.duckdns.org/actuator/health   # 404
 ```
 
-인증서 발급 실패(Caddy 로그 `docker compose -f deploy/docker-compose.yml logs caddy`에 timeout·connection refused)면 1-5 보안 목록, 2장 iptables, DuckDNS IP를 확인한다.
+인증서 발급 실패(Caddy 로그 `docker compose -f deploy/docker-compose.yml logs caddy`에 timeout·connection refused)면 1장 5번 보안 목록, 2장 iptables, DuckDNS IP를 확인한다.
 
 ### 5-3. 백업 cron
 
@@ -160,17 +160,28 @@ crontab -e
   bash deploy/scripts/restore.sh ~/restore/<파일>.dump
   ```
 - 복원은 먼저 현재 상태를 `*-prerestore.dump`로 남긴다. 되돌리려면 그 파일로 다시 복원한다
-- 복원이 실패하면 DB는 그대로 유지되고 서버를 다시 시작한 뒤 복원 전 백업 경로를 출력한다.
+- 복원이 실패하면 DB는 그대로 유지되고, 서버를 다시 시작한 뒤 복원 전 백업 경로를 출력한다
 
 ### 코드 되돌리기
 
 ```bash
 git log --oneline -5
 git checkout <이전 커밋>
+```
+
+배포에 Flyway 마이그레이션(`server/src/main/resources/db/migration/V*.sql` 추가)이 있었다면, 이전 코드를 띄우기 전에 배포 직전 백업으로 DB를 되돌린다. 복원 후 서버를 새 코드로 다시 띄우면 마이그레이션이 다시 적용되므로 `NO_START=1`로 서버를 멈춘 채 복원한다:
+
+```bash
+NO_START=1 bash deploy/scripts/restore.sh ~/backups/<파일>-predeploy.dump
+```
+
+그다음(마이그레이션이 없었다면 바로) 이전 코드를 배포한다:
+
+```bash
 SKIP_PULL=1 bash deploy/scripts/deploy.sh
 ```
 
-배포에 Flyway 마이그레이션(`server/src/main/resources/db/migration/V*.sql` 추가)이 있었다면 코드만 되돌리면 안 된다. 먼저 `~/backups/*-predeploy.dump`로 복원한 뒤 위 명령을 실행한다. 정상화 후 `git checkout main`.
+정상화 후 `git checkout main`.
 
 ## 8. 새 VM으로 이전
 

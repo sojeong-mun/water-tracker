@@ -28,6 +28,12 @@ if ! "${COMPOSE[@]}" exec -T postgres sh -c \
   exit 1
 fi
 
+# 코드 되돌리기에서는 이전 코드 이미지를 deploy.sh가 새로 띄워야 하므로, 새 코드로 재기동하지 않는다
+if [[ "${NO_START:-0}" == "1" ]]; then
+  log "복원 완료 (NO_START=1: 서버는 중지 상태로 둠)"
+  exit 0
+fi
+
 log "서버 시작"
 "${COMPOSE[@]}" start server
 if ! wait_healthy; then
