@@ -21,4 +21,10 @@ void main() {
     expect(redirectFor(AuthStatus.authenticated, '/splash'), '/');
     expect(redirectFor(AuthStatus.authenticated, '/report'), isNull);
   });
+
+  test('로그인 상태에서 그룹 경로는 그대로 둔다', () {
+    expect(redirectFor(AuthStatus.authenticated, '/groups'), isNull);
+    expect(redirectFor(AuthStatus.authenticated, '/groups/g-1'), isNull);
+    expect(redirectFor(AuthStatus.unauthenticated, '/groups'), '/login');
+  });
 }

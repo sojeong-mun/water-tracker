@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/data/models/drink_log.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
+import 'package:water_tracker/data/repositories/group_repository.dart';
 import 'package:water_tracker/data/repositories/summary_repository.dart';
+import 'package:water_tracker/features/groups/group_providers.dart';
 import 'package:water_tracker/features/home/today_controller.dart';
 
 import '../../support/fakes.dart';
+import '../../support/group_fakes.dart';
 
 void main() {
   late FakeDrinkStore store;
@@ -96,5 +99,22 @@ void main() {
 
     await controller.remove(container.read(todayProvider).value!.logs.single.id);
     expect(container.read(todayProvider).value!.logs, isEmpty);
+  });
+
+  test('기록을 바꾸면 그룹 현황을 다시 불러온다', () async {
+    final groups = FakeGroupRepository()..put(sampleGroupDetail());
+    container = ProviderContainer.test(overrides: [
+      summaryRepositoryProvider.overrideWithValue(FakeSummaryRepository(store)),
+      drinkLogRepositoryProvider.overrideWithValue(FakeDrinkLogRepository(store)),
+      groupRepositoryProvider.overrideWithValue(groups),
+    ]);
+    container.listen(groupDetailProvider('g-1'), (_, _) {});
+    await container.read(groupDetailProvider('g-1').future);
+    final controller = await ready();
+
+    await controller.add(const DrinkLogInput(categoryId: 'water', amountMl: 300));
+    await container.read(groupDetailProvider('g-1').future);
+
+    expect(groups.detailCalls, 2);
   });
 }

@@ -6,6 +6,7 @@ import com.watertracker.common.ApiException;
 import com.watertracker.common.ErrorCode;
 import com.watertracker.common.KstDates;
 import com.watertracker.drinklog.DrinkLogDtos.DrinkLogRequest;
+import com.watertracker.stats.DailyGoalService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -30,11 +31,14 @@ public class DrinkLogService {
 
     private final DrinkLogRepository drinkLogs;
     private final BadgeService badgeService;
+    private final DailyGoalService dailyGoalService;
     private final Clock clock;
 
-    public DrinkLogService(DrinkLogRepository drinkLogs, BadgeService badgeService, Clock clock) {
+    public DrinkLogService(DrinkLogRepository drinkLogs, BadgeService badgeService,
+            DailyGoalService dailyGoalService, Clock clock) {
         this.drinkLogs = drinkLogs;
         this.badgeService = badgeService;
+        this.dailyGoalService = dailyGoalService;
         this.clock = clock;
     }
 
@@ -45,6 +49,7 @@ public class DrinkLogService {
         DrinkLog log = drinkLogs.saveAndFlush(DrinkLog.create(userId, category.id(), req.amountMl(),
                 category.effectiveMl(req.amountMl()), loggedAt, KstDates.dateOf(loggedAt),
                 blankToNull(req.subTypeId()), blankToNull(req.subTypeLabel())));
+        dailyGoalService.ensure(userId, log.getLogDate());
         return new Change(log, badgeService.evaluate(userId));
     }
 
@@ -56,6 +61,7 @@ public class DrinkLogService {
         log.update(category.id(), req.amountMl(), category.effectiveMl(req.amountMl()), loggedAt,
                 KstDates.dateOf(loggedAt), blankToNull(req.subTypeId()), blankToNull(req.subTypeLabel()));
         drinkLogs.flush();
+        dailyGoalService.ensure(userId, log.getLogDate());
         return new Change(log, badgeService.evaluate(userId));
     }
 

@@ -3,6 +3,7 @@ package com.watertracker.profile;
 import com.watertracker.common.ApiException;
 import com.watertracker.common.ErrorCode;
 import com.watertracker.profile.ProfileDtos.ProfileUpdateRequest;
+import com.watertracker.stats.DailyGoalService;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +14,11 @@ public class ProfileService {
     private static final int MAX_NICKNAME_LENGTH = 12;
 
     private final ProfileRepository profiles;
+    private final DailyGoalService dailyGoalService;
 
-    public ProfileService(ProfileRepository profiles) {
+    public ProfileService(ProfileRepository profiles, DailyGoalService dailyGoalService) {
         this.profiles = profiles;
+        this.dailyGoalService = dailyGoalService;
     }
 
     @Transactional(readOnly = true)
@@ -26,6 +29,7 @@ public class ProfileService {
     @Transactional
     public Profile update(UUID userId, ProfileUpdateRequest req) {
         Profile p = get(userId);
+        int goalBefore = p.getDailyGoalMl();
         if (req.nickname() != null) {
             String nickname = req.nickname().trim();
             if (nickname.isEmpty() || nickname.length() > MAX_NICKNAME_LENGTH) {
@@ -50,6 +54,9 @@ public class ProfileService {
                 && (req.weightKg() != null || Boolean.FALSE.equals(req.goalIsManual()));
         if (recalc) {
             p.setDailyGoalMl(GoalCalculator.autoGoal(p.getWeightKg()));
+        }
+        if (p.getDailyGoalMl() != goalBefore) {
+            dailyGoalService.upsertToday(userId, p.getDailyGoalMl());
         }
         return p;
     }
