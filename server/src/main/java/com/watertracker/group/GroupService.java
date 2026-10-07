@@ -157,6 +157,61 @@ public class GroupService {
         return name;
     }
 
+    @Transactional
+    public FriendGroup rename(UUID userId, UUID groupId, String rawName) {
+        String name = normalizeName(rawName);
+        FriendGroup group = lockMember(userId, groupId);
+        checkOwner(group, userId);
+        group.rename(name);
+        return group;
+    }
+
+    @Transactional
+    public String regenerateInviteCode(UUID userId, UUID groupId) {
+        FriendGroup group = lockMember(userId, groupId);
+        checkOwner(group, userId);
+        group.changeInviteCode(uniqueCode());
+        return group.getInviteCode();
+    }
+
+    @Transactional
+    public void delete(UUID userId, UUID groupId) {
+        FriendGroup group = lockMember(userId, groupId);
+        checkOwner(group, userId);
+        groups.delete(group);
+    }
+
+    @Transactional
+    public void leave(UUID userId, UUID groupId) {
+        FriendGroup group = lockMember(userId, groupId);
+        removeMember(groupId, userId);
+        List<GroupMember> rest = members.findByGroupIdOrderByJoinedAtAsc(groupId);
+        if (rest.isEmpty()) {
+            groups.delete(group);
+        } else if (group.isOwnedBy(userId)) {
+            group.transferOwnership(rest.get(0).getUserId());
+        }
+    }
+
+    @Transactional
+    public void kick(UUID userId, UUID groupId, UUID targetId) {
+        FriendGroup group = lockMember(userId, groupId);
+        checkOwner(group, userId);
+        if (targetId.equals(userId)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR);
+        }
+        if (!members.existsByGroupIdAndUserId(groupId, targetId)) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+        removeMember(groupId, targetId);
+    }
+
+    /** 탈퇴·강퇴로 내기를 피할 수 있는 점은 스펙 9장 리스크로 허용했다. */
+    private void removeMember(UUID groupId, UUID userId) {
+        members.deleteChallengeParticipations(groupId, userId);
+        members.deleteMember(groupId, userId);
+    }
+
     private void lockUser(UUID userId) {
         users.lockById(userId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
     }

@@ -5,6 +5,7 @@ import com.watertracker.common.RateLimiter;
 import com.watertracker.group.GroupDtos.GroupDetailResponse;
 import com.watertracker.group.GroupDtos.GroupNameRequest;
 import com.watertracker.group.GroupDtos.GroupSummaryResponse;
+import com.watertracker.group.GroupDtos.InviteCodeResponse;
 import com.watertracker.group.GroupDtos.JoinRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -14,11 +15,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -62,6 +66,37 @@ public class GroupController {
     @GetMapping("/{id}")
     public GroupDetailResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return detail(CurrentUser.id(jwt), id);
+    }
+
+    @PatchMapping("/{id}")
+    public GroupDetailResponse rename(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody GroupNameRequest request) {
+        UUID me = CurrentUser.id(jwt);
+        groupService.rename(me, id, request.name());
+        return detail(me, id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        groupService.delete(CurrentUser.id(jwt), id);
+    }
+
+    @PostMapping("/{id}/invite-code")
+    public InviteCodeResponse regenerateInviteCode(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return new InviteCodeResponse(groupService.regenerateInviteCode(CurrentUser.id(jwt), id));
+    }
+
+    @DeleteMapping("/{id}/members/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        groupService.leave(CurrentUser.id(jwt), id);
+    }
+
+    @DeleteMapping("/{id}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void kick(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID userId) {
+        groupService.kick(CurrentUser.id(jwt), id, userId);
     }
 
     private GroupDetailResponse detail(UUID me, UUID groupId) {
