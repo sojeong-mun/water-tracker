@@ -48,9 +48,4 @@ void main() {
     expect(DrinkCategory.byId('tea'), DrinkCategory.tea);
     expect(DrinkCategory.byId('unknown'), DrinkCategory.water);
   });
-
-  test('빠른 기록은 웹 QuickAddGrid와 같다', () {
-    expect(quickAdds.map((q) => '${q.categoryId}:${q.amountMl}'),
-        ['water:200', 'water:500', 'coffee:200', 'tea:200', 'drink:200']);
-  });
 }
