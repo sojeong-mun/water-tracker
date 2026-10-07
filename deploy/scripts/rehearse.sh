@@ -83,6 +83,21 @@ code=$(http_code -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application
 [[ "$code" == "401" ]] || fail "복원 후 API 기대 401, 실제 $code"
 log "PASS: 백업·복원"
 
+log "리허설: 손상된 백업 복원 거부"
+psql_value "insert into users (email) values ('survivor@example.com')" > /dev/null
+head -c 2048 "$dump" > "$BACKUP_DIR/truncated.dump"
+printf 'not a pg dump' > "$BACKUP_DIR/garbage.dump"
+for f in "$BACKUP_DIR/truncated.dump" "$BACKUP_DIR/garbage.dump"; do
+  if bash "$SCRIPTS_DIR/restore.sh" "$f"; then fail "손상된 백업($(basename "$f")) 복원이 성공 처리됨"; fi
+  [[ "$(psql_value "select count(*) from users where email = 'survivor@example.com'")" == "1" ]] || fail "손상된 백업 복원 후 기존 데이터가 사라짐"
+  [[ "$(psql_value "select count(*) from users where email = 'kept@example.com'")" == "1" ]] || fail "손상된 백업 복원 후 기존 데이터가 사라짐"
+  wait_healthy || fail "손상된 백업 복원 실패 후 서버가 healthy 상태가 되지 않음"
+  code=$(http_code -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' \
+    -d '{"email":"nobody@example.com","password":"wrong-password"}')
+  [[ "$code" == "401" ]] || fail "손상된 백업 복원 실패 후 API 기대 401, 실제 $code"
+done
+log "PASS: 손상된 백업 복원 거부"
+
 log "리허설: 재배포 시 배포 직전 백업"
 bash "$SCRIPTS_DIR/deploy.sh" || fail "재배포 실패"
 ls "$BACKUP_DIR"/*-predeploy.dump > /dev/null 2>&1 || fail "배포 직전 백업이 없음"
