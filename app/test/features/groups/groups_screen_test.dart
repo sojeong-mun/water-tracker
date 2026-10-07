@@ -105,4 +105,17 @@ void main() {
     expect(find.text('500ml / 2,000ml · 25%'), findsOneWidget);
     expect(find.text('연속 3일'), findsOneWidget);
   });
+
+  testWidgets('그룹 탭에 다시 들어오면 목록을 재조회한다', (tester) async {
+    await openGroups(tester);
+    expect(find.text('물친구'), findsNothing);
+
+    await tester.tap(find.text('홈'));
+    await tester.pumpAndSettle();
+    backend.groups.put(sampleGroupDetail());
+    await tester.tap(find.byKey(const Key('nav-groups')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('물친구'), findsOneWidget);
+  });
 }

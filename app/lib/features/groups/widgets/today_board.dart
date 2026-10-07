@@ -26,6 +26,7 @@ class TodayBoard extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () => ref.refresh(groupDetailProvider(groupId).future),
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             key: const Key('today-board'),
             padding: const EdgeInsets.all(16),
             children: [
