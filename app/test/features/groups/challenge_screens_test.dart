@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/data/models/challenge.dart';
@@ -50,6 +52,22 @@ void main() {
     expect(backend.challenges.calls, ['join:c-1']);
   });
 
+  testWidgets('참여 요청 중에는 버튼이 비활성화돼 한 번만 보낸다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    backend.challenges.byGroup['g-1'] = [sampleChallenge(participantCount: 1)];
+    backend.challenges.joinGate = Completer<void>();
+    await openChallenges(tester);
+
+    await tester.tap(find.byKey(const Key('challenge-join')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('challenge-join')), warnIfMissed: false);
+    await tester.pump();
+    backend.challenges.joinGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(backend.challenges.calls.where((c) => c == 'join:c-1'), hasLength(1));
+  });
+
   testWidgets('종료된 챌린지 상세는 성공·실패를 보여 준다', (tester) async {
     backend.groups.put(sampleGroupDetail());
     backend.challenges.byGroup['g-1'] = [sampleChallenge(status: ChallengeStatus.ended, joined: true)];
@@ -67,6 +85,10 @@ void main() {
     expect(find.text('실패'), findsOneWidget);
     expect(find.text('물요정 (나)'), findsOneWidget);
     expect(find.byKey(const Key('challenge-delete')), findsNothing);
+    final primary = Theme.of(tester.element(find.text('성공'))).colorScheme.primary;
+    expect(tester.widget<Text>(find.text('성공')).style?.color, primary);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(Icons.cancel), findsOneWidget);
   });
 
   testWidgets('방장은 예정 챌린지를 삭제한다', (tester) async {

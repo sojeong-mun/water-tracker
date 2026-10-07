@@ -12,35 +12,57 @@ import 'group_providers.dart';
 import 'widgets/challenge_list_view.dart';
 import 'widgets/ranking_view.dart';
 
-class ChallengeDetailScreen extends ConsumerWidget {
+class ChallengeDetailScreen extends ConsumerStatefulWidget {
   const ChallengeDetailScreen({super.key, required this.groupId, required this.challengeId});
 
   final String groupId;
   final String challengeId;
 
-  String _resultLabel(ChallengeStatus status, bool success) {
-    if (success) return '성공';
+  @override
+  ConsumerState<ChallengeDetailScreen> createState() => _ChallengeDetailScreenState();
+}
+
+class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
+  String get groupId => widget.groupId;
+  String get challengeId => widget.challengeId;
+  bool _deleting = false;
+
+  Widget _result(BuildContext context, ChallengeStatus status, bool success) {
+    final scheme = Theme.of(context).colorScheme;
+    if (success) return _badge('성공', Icons.check_circle, scheme.primary, bold: true);
     return switch (status) {
-      ChallengeStatus.ended => '실패',
-      ChallengeStatus.active => '도전 중',
-      ChallengeStatus.upcoming => '',
+      ChallengeStatus.ended => _badge('실패', Icons.cancel, scheme.error),
+      ChallengeStatus.active => const Text('도전 중'),
+      ChallengeStatus.upcoming => const SizedBox.shrink(),
     };
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+  Widget _badge(String label, IconData icon, Color color, {bool bold = false}) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color, semanticLabel: label),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: color, fontWeight: bold ? FontWeight.bold : null)),
+        ],
+      );
+
+  Future<void> _delete() async {
     final ok = await showConfirmDialog(context, title: '챌린지를 삭제할까요?', confirmLabel: '삭제');
     if (!ok) return;
+    setState(() => _deleting = true);
     try {
       await ref.read(challengeRepositoryProvider).delete(challengeId);
       ref.invalidate(challengesProvider(groupId));
-      if (context.mounted) context.go('/groups/$groupId');
+      if (mounted) context.go('/groups/$groupId');
     } catch (e) {
-      if (context.mounted) showErrorSnack(context, e);
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final detail = ref.watch(challengeDetailProvider(challengeId));
     final c = detail.value;
     return Scaffold(
@@ -52,7 +74,7 @@ class ChallengeDetailScreen extends ConsumerWidget {
               key: const Key('challenge-delete'),
               tooltip: '챌린지 삭제',
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => _delete(context, ref),
+              onPressed: _deleting ? null : _delete,
             ),
         ],
       ),
@@ -84,7 +106,7 @@ class ChallengeDetailScreen extends ConsumerWidget {
                   leading: Text('${p.rank}위'),
                   title: Text(p.me ? '${p.nickname} (나)' : p.nickname),
                   subtitle: Text('${p.achievedDays}/${c.targetDays}일 달성'),
-                  trailing: Text(_resultLabel(c.status, p.success)),
+                  trailing: _result(context, c.status, p.success),
                 ),
             ],
           ),

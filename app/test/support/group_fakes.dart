@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:water_tracker/core/api/app_exception.dart';
 import 'package:water_tracker/data/models/challenge.dart';
 import 'package:water_tracker/data/models/group.dart';
@@ -189,6 +191,7 @@ class FakeChallengeRepository implements ChallengeRepository {
   final calls = <String>[];
   final inputs = <ChallengeInput>[];
   Object? error;
+  Completer<void>? joinGate;
 
   @override
   Future<List<ChallengeSummary>> list(String groupId) async {
@@ -231,6 +234,7 @@ class FakeChallengeRepository implements ChallengeRepository {
   @override
   Future<void> join(String id) async {
     calls.add('join:$id');
+    await joinGate?.future;
     if (error != null) throw error!;
   }
 

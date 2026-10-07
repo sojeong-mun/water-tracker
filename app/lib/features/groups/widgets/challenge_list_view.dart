@@ -101,34 +101,39 @@ class _ChallengeCard extends StatelessWidget {
   }
 }
 
-class ChallengeJoinButton extends ConsumerWidget {
+class ChallengeJoinButton extends ConsumerStatefulWidget {
   const ChallengeJoinButton({super.key, required this.groupId, required this.challengeId, required this.joined});
 
   final String groupId;
   final String challengeId;
   final bool joined;
 
-  Future<void> _toggle(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<ChallengeJoinButton> createState() => _ChallengeJoinButtonState();
+}
+
+class _ChallengeJoinButtonState extends ConsumerState<ChallengeJoinButton> {
+  bool _busy = false;
+
+  Future<void> _toggle() async {
+    setState(() => _busy = true);
     final repo = ref.read(challengeRepositoryProvider);
     try {
-      joined ? await repo.cancel(challengeId) : await repo.join(challengeId);
-      ref.invalidate(challengesProvider(groupId));
-      ref.invalidate(challengeDetailProvider(challengeId));
+      widget.joined ? await repo.cancel(widget.challengeId) : await repo.join(widget.challengeId);
+      ref.invalidate(challengesProvider(widget.groupId));
+      ref.invalidate(challengeDetailProvider(widget.challengeId));
     } catch (e) {
-      if (context.mounted) showErrorSnack(context, e);
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => joined
-      ? OutlinedButton(
-          key: const Key('challenge-cancel'),
-          onPressed: () => _toggle(context, ref),
-          child: const Text('참여 취소'),
-        )
-      : FilledButton(
-          key: const Key('challenge-join'),
-          onPressed: () => _toggle(context, ref),
-          child: const Text('참여하기'),
-        );
+  Widget build(BuildContext context) {
+    final onPressed = _busy ? null : _toggle;
+    return widget.joined
+        ? OutlinedButton(key: const Key('challenge-cancel'), onPressed: onPressed, child: const Text('참여 취소'))
+        : FilledButton(key: const Key('challenge-join'), onPressed: onPressed, child: const Text('참여하기'));
+  }
 }
