@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/app.dart';
 import 'package:water_tracker/core/api/api_providers.dart';
 import 'package:water_tracker/core/auth/token_storage.dart';
+import 'package:water_tracker/core/theme.dart';
 import 'package:water_tracker/features/auth/social_auth_client.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
@@ -13,6 +16,7 @@ import 'package:water_tracker/data/repositories/profile_repository.dart';
 import 'package:water_tracker/data/repositories/sub_type_repository.dart';
 import 'package:water_tracker/data/repositories/summary_repository.dart';
 import 'package:water_tracker/main.dart' show noRetry;
+import 'package:water_tracker/shared/clock.dart';
 
 import 'fakes.dart';
 import 'memory_token_storage.dart';
@@ -34,6 +38,7 @@ class TestBackend {
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
   final social = FakeSocialAuthClient();
+  DateTime now = DateTime(2026, 10, 6, 12);
 
   List<Override> get overrides => [
         tokenStorageProvider.overrideWithValue(storage),
@@ -45,6 +50,7 @@ class TestBackend {
         subTypeRepositoryProvider.overrideWithValue(subTypes),
         accountRepositoryProvider.overrideWithValue(account),
         socialAuthClientProvider.overrideWithValue(social),
+        clockProvider.overrideWithValue(() => now),
       ];
 }
 
@@ -73,4 +79,29 @@ class FakeSocialAuthClient implements SocialAuthClient {
     if (error != null) throw error!;
     return kakaoToken;
   }
+}
+
+/// 시트·다이얼로그 단독 테스트용 호스트. "open"을 누르면 onOpen을 실행한다.
+Future<void> pumpHost(
+  WidgetTester tester,
+  TestBackend backend,
+  Future<void> Function(BuildContext context) onOpen,
+) async {
+  await tester.pumpWidget(ProviderScope(
+    retry: noRetry,
+    overrides: backend.overrides,
+    child: MaterialApp(
+      theme: buildAppTheme(),
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [Locale('ko', 'KR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(child: TextButton(onPressed: () => onOpen(context), child: const Text('open'))),
+        ),
+      ),
+    ),
+  ));
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
 }
