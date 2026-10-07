@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'group_providers.dart';
+import 'widgets/ranking_view.dart';
 import 'widgets/today_board.dart';
 
 class GroupDetailScreen extends ConsumerWidget {
@@ -11,6 +12,7 @@ class GroupDetailScreen extends ConsumerWidget {
 
   List<(String, Widget)> get _tabs => [
         ('오늘', TodayBoard(groupId: groupId)),
+        ('랭킹', RankingView(groupId: groupId)),
       ];
 
   @override
