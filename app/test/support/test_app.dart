@@ -12,7 +12,10 @@ import 'package:water_tracker/features/notifications/reminder_scheduler.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
 import 'package:water_tracker/data/repositories/badge_repository.dart';
+import 'package:water_tracker/data/repositories/challenge_repository.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
+import 'package:water_tracker/data/repositories/group_repository.dart';
+import 'package:water_tracker/features/groups/invite_sharer.dart';
 import 'package:water_tracker/data/repositories/profile_repository.dart';
 import 'package:water_tracker/data/repositories/sub_type_repository.dart';
 import 'package:water_tracker/data/repositories/summary_repository.dart';
@@ -20,6 +23,7 @@ import 'package:water_tracker/main.dart' show noRetry;
 import 'package:water_tracker/shared/clock.dart';
 
 import 'fakes.dart';
+import 'group_fakes.dart';
 import 'memory_token_storage.dart';
 
 /// 위젯 테스트용 가짜 서버 묶음. loggedIn이면 토큰이 저장된 상태로 시작한다.
@@ -41,6 +45,9 @@ class TestBackend {
   final social = FakeSocialAuthClient();
   SocialProviders socialProviders = (google: true, kakao: true);
   final reminders = FakeReminderScheduler();
+  final groups = FakeGroupRepository();
+  final challenges = FakeChallengeRepository();
+  final sharer = FakeInviteSharer();
   DateTime now = DateTime(2026, 10, 6, 12);
 
   List<Override> get overrides => [
@@ -56,6 +63,9 @@ class TestBackend {
         socialProvidersProvider.overrideWithValue(socialProviders),
         clockProvider.overrideWithValue(() => now),
         reminderSchedulerProvider.overrideWithValue(reminders),
+        groupRepositoryProvider.overrideWithValue(groups),
+        challengeRepositoryProvider.overrideWithValue(challenges),
+        inviteSharerProvider.overrideWithValue(sharer),
       ];
 }
 

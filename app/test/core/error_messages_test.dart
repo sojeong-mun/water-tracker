@@ -23,4 +23,11 @@ void main() {
   test('그 외 예외는 일반 문구', () {
     expect(errorMessageOf(StateError('x')), '알 수 없는 오류가 발생했어요.');
   });
+
+  test('그룹 오류 코드를 문구로 바꾼다', () {
+    expect(errorMessageOf(const ApiException(statusCode: 409, code: 'GROUP_FULL', message: '')),
+        '그룹 인원이 가득 찼어요. (최대 10명)');
+    expect(errorMessageOf(const ApiException(statusCode: 404, code: 'INVALID_INVITE_CODE', message: '')),
+        '초대코드를 다시 확인해 주세요.');
+  });
 }
