@@ -1,5 +1,6 @@
 package com.watertracker.group;
 
+import com.watertracker.stats.GroupRanking;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -43,5 +44,20 @@ public final class GroupDtos {
     }
 
     public record InviteCodeResponse(String inviteCode) {
+    }
+
+    public record RankingEntryResponse(UUID userId, String nickname, int rank, int achievedDays, int avgRatePercent,
+            boolean me) {
+    }
+
+    public record RankingResponse(String weekStart, String weekEnd, List<RankingEntryResponse> entries) {
+
+        public static RankingResponse from(GroupService.WeekRanking r, UUID me) {
+            List<RankingEntryResponse> rows = r.entries().stream()
+                    .map((GroupRanking.RankingEntry e) -> new RankingEntryResponse(e.userId(), e.nickname(), e.rank(),
+                            e.achievedDays(), e.averageRatePercent(), e.userId().equals(me)))
+                    .toList();
+            return new RankingResponse(r.start().toString(), r.end().toString(), rows);
+        }
     }
 }

@@ -5,10 +5,13 @@ import com.watertracker.common.ApiException;
 import com.watertracker.common.ErrorCode;
 import com.watertracker.common.KstDates;
 import com.watertracker.stats.GroupJudge;
+import com.watertracker.stats.GroupRanking;
 import com.watertracker.stats.GroupStatsService;
 import com.watertracker.stats.MemberHistory;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +31,9 @@ public class GroupService {
     }
 
     public record Summary(FriendGroup group, int memberCount, int achievedTodayCount) {
+    }
+
+    public record WeekRanking(LocalDate start, LocalDate end, List<GroupRanking.RankingEntry> entries) {
     }
 
     static final int MAX_MEMBERS = 10;
@@ -214,5 +220,23 @@ public class GroupService {
 
     private void lockUser(UUID userId) {
         users.lockById(userId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public WeekRanking ranking(UUID userId, UUID groupId, String week) {
+        boolean last = switch (week) {
+            case "this" -> false;
+            case "last" -> true;
+            default -> throw new ApiException(ErrorCode.VALIDATION_ERROR);
+        };
+        requireMember(userId, groupId);
+        LocalDate today = KstDates.today(clock);
+        LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate start = last ? monday.minusWeeks(1) : monday;
+        LocalDate end = start.plusDays(6);
+        // 이번 주 평균 달성률은 아직 오지 않은 날을 0%로 세지 않도록 오늘까지만 나눈다
+        LocalDate lastCounted = last ? end : today;
+        Map<UUID, MemberHistory> histories = stats.load(memberIds(groupId), start, lastCounted);
+        return new WeekRanking(start, end, GroupRanking.rank(histories.values(), start, lastCounted));
     }
 }

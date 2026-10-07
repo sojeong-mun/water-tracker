@@ -7,6 +7,7 @@ import com.watertracker.group.GroupDtos.GroupNameRequest;
 import com.watertracker.group.GroupDtos.GroupSummaryResponse;
 import com.watertracker.group.GroupDtos.InviteCodeResponse;
 import com.watertracker.group.GroupDtos.JoinRequest;
+import com.watertracker.group.GroupDtos.RankingResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -97,6 +99,13 @@ public class GroupController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void kick(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID userId) {
         groupService.kick(CurrentUser.id(jwt), id, userId);
+    }
+
+    @GetMapping("/{id}/ranking")
+    public RankingResponse ranking(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "this") String week) {
+        UUID me = CurrentUser.id(jwt);
+        return RankingResponse.from(groupService.ranking(me, id, week), me);
     }
 
     private GroupDetailResponse detail(UUID me, UUID groupId) {
