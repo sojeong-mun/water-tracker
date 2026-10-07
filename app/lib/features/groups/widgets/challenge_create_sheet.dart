@@ -77,6 +77,7 @@ class _ChallengeCreateSheetState extends ConsumerState<ChallengeCreateSheet> {
       _saving = true;
       _error = null;
     });
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(challengeRepositoryProvider).create(
             widget.groupId,
@@ -88,7 +89,7 @@ class _ChallengeCreateSheetState extends ConsumerState<ChallengeCreateSheet> {
               targetDays: int.parse(_target.text.trim()),
             ),
           );
-      ref.invalidate(challengesProvider(widget.groupId));
+      container.invalidate(challengesProvider(widget.groupId));
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {

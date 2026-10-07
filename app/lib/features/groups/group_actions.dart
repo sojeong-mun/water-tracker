@@ -45,9 +45,10 @@ Future<void> joinGroupFlow(BuildContext context, WidgetRef ref) async {
 }
 
 Future<void> _enter(BuildContext context, WidgetRef ref, Future<GroupDetail> Function() call) async {
+  final container = ProviderScope.containerOf(context, listen: false);
   try {
     final detail = await call();
-    ref.invalidate(groupsProvider);
+    container.invalidate(groupsProvider);
     if (context.mounted) context.go('/groups/${detail.id}');
   } catch (e) {
     if (context.mounted) showErrorSnack(context, e);

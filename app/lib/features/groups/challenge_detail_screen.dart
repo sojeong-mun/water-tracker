@@ -50,9 +50,10 @@ class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
     final ok = await showConfirmDialog(context, title: '챌린지를 삭제할까요?', confirmLabel: '삭제');
     if (!ok) return;
     setState(() => _deleting = true);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(challengeRepositoryProvider).delete(challengeId);
-      ref.invalidate(challengesProvider(groupId));
+      container.invalidate(challengesProvider(groupId));
       if (mounted) context.go('/groups/$groupId');
     } catch (e) {
       if (mounted) showErrorSnack(context, e);

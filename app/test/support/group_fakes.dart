@@ -192,6 +192,7 @@ class FakeChallengeRepository implements ChallengeRepository {
   final inputs = <ChallengeInput>[];
   Object? error;
   Completer<void>? joinGate;
+  Completer<void>? createGate;
 
   @override
   Future<List<ChallengeSummary>> list(String groupId) async {
@@ -203,6 +204,7 @@ class FakeChallengeRepository implements ChallengeRepository {
   Future<ChallengeSummary> create(String groupId, ChallengeInput input) async {
     calls.add('create:$groupId');
     inputs.add(input);
+    await createGate?.future;
     if (error != null) throw error!;
     final created = ChallengeSummary(
       id: 'c-new',

@@ -106,7 +106,7 @@ public class ChallengeService {
     @Transactional
     public void join(UUID userId, UUID challengeId) {
         Challenge c = find(challengeId);
-        groupService.requireMember(userId, c.getGroupId());
+        groupService.lockMember(userId, c.getGroupId());
         requireUpcoming(c);
         participants.insertIfAbsent(challengeId, userId, clock.instant());
     }
@@ -114,7 +114,7 @@ public class ChallengeService {
     @Transactional
     public void cancel(UUID userId, UUID challengeId) {
         Challenge c = find(challengeId);
-        groupService.requireMember(userId, c.getGroupId());
+        groupService.lockMember(userId, c.getGroupId());
         requireUpcoming(c);
         participants.deleteParticipant(challengeId, userId);
     }

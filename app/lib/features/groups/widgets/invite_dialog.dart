@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/group.dart';
+import '../group_actions.dart';
 import '../invite_sharer.dart';
 
 String inviteMessage(GroupDetail group) =>
@@ -39,8 +40,12 @@ Future<void> showInviteDialog(BuildContext context, WidgetRef ref, GroupDetail g
           FilledButton(
             key: const Key('invite-share'),
             onPressed: () async {
-              await ref.read(inviteSharerProvider).share(inviteMessage(group));
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              try {
+                await ref.read(inviteSharerProvider).share(inviteMessage(group));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              } catch (e) {
+                showErrorSnack(context, e);
+              }
             },
             child: const Text('공유'),
           ),

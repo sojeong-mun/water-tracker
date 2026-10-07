@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/core/api/app_exception.dart';
+import 'package:water_tracker/features/groups/group_providers.dart';
 import 'package:water_tracker/features/groups/widgets/challenge_create_sheet.dart';
 
 import '../../support/test_app.dart';
@@ -70,5 +74,27 @@ void main() {
 
     expect(find.text('진행 중이거나 예정된 챌린지가 이미 있어요.'), findsOneWidget);
     expect(find.byKey(const Key('challenge-submit')), findsOneWidget);
+  });
+
+  testWidgets('생성 중 시트를 닫아도 챌린지 목록은 갱신된다', (tester) async {
+    final gate = backend.challenges.createGate = Completer<void>();
+    await open(tester);
+    final container = ProviderScope.containerOf(tester.element(find.text('open')));
+    final sub = container.listen(challengesProvider('g-1'), (_, __) {});
+    addTearDown(sub.close);
+    await container.read(challengesProvider('g-1').future);
+    await type(tester, 'challenge-title', '7일 챌린지');
+
+    await tester.ensureVisible(find.byKey(const Key('challenge-submit')));
+    await tester.tap(find.byKey(const Key('challenge-submit')));
+    await tester.pump();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('challenge-submit')), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(container.read(challengesProvider('g-1')).value?.map((c) => c.title), ['7일 챌린지']);
   });
 }

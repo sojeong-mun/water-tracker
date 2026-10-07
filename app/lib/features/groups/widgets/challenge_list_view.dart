@@ -118,10 +118,11 @@ class _ChallengeJoinButtonState extends ConsumerState<ChallengeJoinButton> {
   Future<void> _toggle() async {
     setState(() => _busy = true);
     final repo = ref.read(challengeRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       widget.joined ? await repo.cancel(widget.challengeId) : await repo.join(widget.challengeId);
-      ref.invalidate(challengesProvider(widget.groupId));
-      ref.invalidate(challengeDetailProvider(widget.challengeId));
+      container.invalidate(challengesProvider(widget.groupId));
+      container.invalidate(challengeDetailProvider(widget.challengeId));
     } catch (e) {
       if (mounted) showErrorSnack(context, e);
     } finally {

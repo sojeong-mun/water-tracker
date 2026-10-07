@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.watertracker.support.GroupTestSupport;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
@@ -67,6 +68,20 @@ class RankingApiTest extends GroupTestSupport {
                 .andExpect(jsonPath("$.entries[0].avgRatePercent").value(28))
                 .andExpect(jsonPath("$.entries[1].rank").value(2))
                 .andExpect(jsonPath("$.entries[2].rank").value(2));
+    }
+
+    @Test
+    void 주_경계는_KST_월요일_0시다() throws Exception {
+        clock.set(Instant.parse("2026-10-04T15:00:00Z"));
+        ranking(reissue(a), null).andExpect(jsonPath("$.weekStart").value("2026-10-05"));
+
+        clock.set(Instant.parse("2026-10-04T14:59:59Z"));
+        ranking(reissue(a), null).andExpect(jsonPath("$.weekStart").value("2026-09-28"));
+    }
+
+    /** JWT 만료 검사가 테스트 시계를 쓰므로 시계를 옮긴 뒤 토큰을 다시 발급한다. */
+    private TestUser reissue(TestUser user) {
+        return new TestUser(user.id(), jwtService.issueAccessToken(user.id()));
     }
 
     @Test

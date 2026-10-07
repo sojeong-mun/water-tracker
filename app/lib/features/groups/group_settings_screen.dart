@@ -23,9 +23,9 @@ class GroupSettingsScreen extends ConsumerWidget {
     }
   }
 
-  void _refreshGroup(WidgetRef ref) {
-    ref.invalidate(groupDetailProvider(groupId));
-    ref.invalidate(groupsProvider);
+  void _refreshGroup(ProviderContainer container) {
+    container.invalidate(groupDetailProvider(groupId));
+    container.invalidate(groupsProvider);
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, GroupDetail group) async {
@@ -37,9 +37,10 @@ class GroupSettingsScreen extends ConsumerWidget {
       validator: validateGroupName,
     );
     if (name == null || !context.mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     await _run(context, () async {
       await ref.read(groupRepositoryProvider).rename(groupId, name.trim());
-      _refreshGroup(ref);
+      _refreshGroup(container);
     });
   }
 
@@ -48,20 +49,22 @@ class GroupSettingsScreen extends ConsumerWidget {
       return;
     }
     if (!context.mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     await _run(context, () async {
       await ref.read(groupRepositoryProvider).regenerateCode(groupId);
-      ref.invalidate(groupDetailProvider(groupId));
+      container.invalidate(groupDetailProvider(groupId));
     });
   }
 
   Future<void> _kick(BuildContext context, WidgetRef ref, MemberToday member) async {
     if (!await showConfirmDialog(context, title: '${member.nickname}님을 내보낼까요?', confirmLabel: '내보내기')) return;
     if (!context.mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     await _run(context, () async {
       await ref.read(groupRepositoryProvider).kick(groupId, member.userId);
-      _refreshGroup(ref);
-      ref.invalidate(rankingProvider);
-      ref.invalidate(challengesProvider(groupId));
+      _refreshGroup(container);
+      container.invalidate(rankingProvider);
+      container.invalidate(challengesProvider(groupId));
     });
   }
 
@@ -72,10 +75,11 @@ class GroupSettingsScreen extends ConsumerWidget {
       confirmLabel: delete ? '삭제' : '나가기',
     );
     if (!ok || !context.mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     await _run(context, () async {
       final repo = ref.read(groupRepositoryProvider);
       delete ? await repo.delete(groupId) : await repo.leave(groupId);
-      ref.invalidate(groupsProvider);
+      container.invalidate(groupsProvider);
       if (context.mounted) context.go('/groups');
     });
   }
