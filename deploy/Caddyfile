@@ -1,0 +1,11 @@
+{$DOMAIN} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy server:8080
+	}
+
+	handle {
+		respond 404
+	}
+}
