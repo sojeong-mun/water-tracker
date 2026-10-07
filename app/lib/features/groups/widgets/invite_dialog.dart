@@ -44,7 +44,7 @@ Future<void> showInviteDialog(BuildContext context, WidgetRef ref, GroupDetail g
                 await ref.read(inviteSharerProvider).share(inviteMessage(group));
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               } catch (e) {
-                showErrorSnack(context, e);
+                if (context.mounted) showErrorSnack(context, e);
               }
             },
             child: const Text('공유'),

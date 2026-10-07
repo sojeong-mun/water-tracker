@@ -80,7 +80,7 @@ void main() {
     final gate = backend.challenges.createGate = Completer<void>();
     await open(tester);
     final container = ProviderScope.containerOf(tester.element(find.text('open')));
-    final sub = container.listen(challengesProvider('g-1'), (_, __) {});
+    final sub = container.listen(challengesProvider('g-1'), (_, _) {});
     addTearDown(sub.close);
     await container.read(challengesProvider('g-1').future);
     await type(tester, 'challenge-title', '7일 챌린지');
