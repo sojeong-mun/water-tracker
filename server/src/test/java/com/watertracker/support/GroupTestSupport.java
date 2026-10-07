@@ -1,9 +1,16 @@
 package com.watertracker.support;
 
+import com.jayway.jsonpath.JsonPath;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 가입 API(bcrypt)를 거치지 않고 사용자·프로필을 바로 넣어 그룹 테스트를 빠르게 한다. 배지는 만들지 않는다. */
 public abstract class GroupTestSupport extends IntegrationTest {
@@ -34,5 +41,23 @@ public abstract class GroupTestSupport extends IntegrationTest {
     protected void insertMember(UUID groupId, UUID userId, String joinedAtIso) {
         jdbc.update("insert into group_members (group_id, user_id, joined_at) values (?, ?, ?)",
                 groupId, userId, Timestamp.from(Instant.parse(joinedAtIso)));
+    }
+
+    protected record CreatedGroup(UUID id, String inviteCode) {
+    }
+
+    protected CreatedGroup createGroup(TestUser owner, String name) throws Exception {
+        String body = mvc.perform(post("/api/v1/groups").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"" + name + "\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return new CreatedGroup(UUID.fromString(JsonPath.read(body, "$.id")), JsonPath.read(body, "$.inviteCode"));
+    }
+
+    /** MutableClock이 고정이라 가입 시각이 같아지면 멤버 순서가 비결정적이 된다. 참여마다 1초씩 진행한다. */
+    protected ResultActions join(TestUser user, String code) throws Exception {
+        clock.advance(Duration.ofSeconds(1));
+        return mvc.perform(post("/api/v1/groups/join").header("Authorization", bearer(user))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"inviteCode\":\"" + code + "\"}"));
     }
 }
