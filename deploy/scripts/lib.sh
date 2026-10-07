@@ -10,7 +10,7 @@ log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
 
 env_value() {
   local file="${COMPOSE_ENV_FILE:-$DEPLOY_DIR/.env}"
-  grep -E "^$1=" "$file" | tail -n 1 | cut -d= -f2-
+  { grep -E "^$1=" "$file" || true; } | tail -n 1 | cut -d= -f2-
 }
 
 postgres_running() {
