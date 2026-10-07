@@ -15,6 +15,16 @@ abstract interface class SocialAuthClient {
 
 final socialAuthClientProvider = Provider<SocialAuthClient>((ref) => PlatformSocialAuthClient());
 
+typedef SocialProviders = ({bool google, bool kakao});
+
+/// 키 없이 빌드하면 SDK 초기화·서버 검증이 불가능해 항상 실패하므로 해당 버튼을 숨긴다.
+final socialProvidersProvider = Provider<SocialProviders>(
+  (ref) => (
+    google: AppConfig.googleServerClientId.isNotEmpty,
+    kakao: AppConfig.kakaoNativeAppKey.isNotEmpty,
+  ),
+);
+
 class PlatformSocialAuthClient implements SocialAuthClient {
   bool _googleInitialized = false;
 

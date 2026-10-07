@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/error_messages.dart';
 import '../auth_controller.dart';
+import '../social_auth_client.dart';
 
 class SocialLoginButtons extends ConsumerStatefulWidget {
   const SocialLoginButtons({super.key});
@@ -32,6 +33,8 @@ class _SocialLoginButtonsState extends ConsumerState<SocialLoginButtons> {
 
   @override
   Widget build(BuildContext context) {
+    final providers = ref.watch(socialProvidersProvider);
+    if (!providers.google && !providers.kakao) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -41,23 +44,25 @@ class _SocialLoginButtonsState extends ConsumerState<SocialLoginButtons> {
           Expanded(child: Divider()),
         ]),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const Key('login-google'),
-          onPressed: _busy ? null : () => _run((c) => c.loginWithGoogle()),
-          icon: const Icon(Icons.g_mobiledata, size: 28),
-          label: const Text('Google로 계속하기'),
-        ),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          key: const Key('login-kakao'),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFFEE500),
-            foregroundColor: const Color(0xFF191919),
+        if (providers.google)
+          OutlinedButton.icon(
+            key: const Key('login-google'),
+            onPressed: _busy ? null : () => _run((c) => c.loginWithGoogle()),
+            icon: const Icon(Icons.g_mobiledata, size: 28),
+            label: const Text('Google로 계속하기'),
           ),
-          onPressed: _busy ? null : () => _run((c) => c.loginWithKakao()),
-          icon: const Icon(Icons.chat_bubble),
-          label: const Text('카카오로 계속하기'),
-        ),
+        if (providers.google && providers.kakao) const SizedBox(height: 8),
+        if (providers.kakao)
+          FilledButton.icon(
+            key: const Key('login-kakao'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFFEE500),
+              foregroundColor: const Color(0xFF191919),
+            ),
+            onPressed: _busy ? null : () => _run((c) => c.loginWithKakao()),
+            icon: const Icon(Icons.chat_bubble),
+            label: const Text('카카오로 계속하기'),
+          ),
       ],
     );
   }

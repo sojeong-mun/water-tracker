@@ -39,6 +39,7 @@ class TestBackend {
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
   final social = FakeSocialAuthClient();
+  SocialProviders socialProviders = (google: true, kakao: true);
   final reminders = FakeReminderScheduler();
   DateTime now = DateTime(2026, 10, 6, 12);
 
@@ -52,6 +53,7 @@ class TestBackend {
         subTypeRepositoryProvider.overrideWithValue(subTypes),
         accountRepositoryProvider.overrideWithValue(account),
         socialAuthClientProvider.overrideWithValue(social),
+        socialProvidersProvider.overrideWithValue(socialProviders),
         clockProvider.overrideWithValue(() => now),
         reminderSchedulerProvider.overrideWithValue(reminders),
       ];

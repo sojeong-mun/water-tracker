@@ -61,4 +61,23 @@ void main() {
 
     expect(find.text('소셜 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
   });
+
+  testWidgets('키가 없는 빌드에서는 소셜 로그인 영역을 숨긴다', (tester) async {
+    final backend = TestBackend()..socialProviders = (google: false, kakao: false);
+    await pumpTestApp(tester, backend);
+
+    expect(find.byKey(const Key('login-google')), findsNothing);
+    expect(find.byKey(const Key('login-kakao')), findsNothing);
+    expect(find.text('또는'), findsNothing);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
+  testWidgets('키가 있는 제공자 버튼만 보인다', (tester) async {
+    final backend = TestBackend()..socialProviders = (google: false, kakao: true);
+    await pumpTestApp(tester, backend);
+
+    expect(find.byKey(const Key('login-google')), findsNothing);
+    expect(find.byKey(const Key('login-kakao')), findsOneWidget);
+    expect(find.text('또는'), findsOneWidget);
+  });
 }
