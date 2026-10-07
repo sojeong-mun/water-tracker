@@ -9,6 +9,7 @@ import '../features/auth/screens/splash_screen.dart';
 import '../features/auth/screens/verify_pending_screen.dart';
 import '../features/groups/challenge_detail_screen.dart';
 import '../features/groups/group_detail_screen.dart';
+import '../features/groups/group_settings_screen.dart';
 import '../features/groups/groups_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/my/my_screen.dart';
@@ -59,6 +60,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: ':groupId',
                   builder: (_, state) => GroupDetailScreen(groupId: state.pathParameters['groupId']!),
                   routes: [
+                    GoRoute(
+                      path: 'settings',
+                      builder: (_, state) => GroupSettingsScreen(groupId: state.pathParameters['groupId']!),
+                    ),
                     GoRoute(
                       path: 'challenges/:challengeId',
                       builder: (_, state) => ChallengeDetailScreen(
