@@ -5,6 +5,7 @@ import '../../data/models/drink_log.dart';
 import '../../data/models/summary.dart';
 import '../../data/repositories/drink_log_repository.dart';
 import '../../data/repositories/summary_repository.dart';
+import '../report/report_controller.dart';
 import 'badge_messages.dart';
 
 class TodayData {
@@ -95,5 +96,6 @@ class TodayController extends AsyncNotifier<TodayData> {
 
   void _invalidateDependents() {
     ref.invalidate(badgesProvider);
+    ref.invalidate(reportProvider);
   }
 }
