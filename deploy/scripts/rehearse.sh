@@ -56,4 +56,31 @@ code=$(http_code "$BASE/")
 [[ "$code" == "404" ]] || fail "/ 기대 404, 실제 $code"
 log "PASS: 프록시"
 
+psql_value() {
+  "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "$1"' sh "$1" | tr -d ''
+}
+
+log "리허설: 백업"
+out=$(bash "$SCRIPTS_DIR/backup.sh") || fail "backup.sh 실패"
+dump=$(printf '%s
+' "$out" | sed -n 's/^BACKUP_FILE=//p' | tail -n 1)
+[[ -s "$dump" ]] || fail "백업 파일이 없거나 비어 있음: $dump"
+
+log "리허설: 백업 후 데이터 변경"
+psql_value "insert into users (email) values ('rehearsal@example.com')" > /dev/null
+[[ "$(psql_value 'select count(*) from users')" == "1" ]] || fail "테스트 사용자 삽입 실패"
+
+log "리허설: 복원"
+bash "$SCRIPTS_DIR/restore.sh" "$dump" || fail "restore.sh 실패"
+[[ "$(psql_value 'select count(*) from users')" == "0" ]] || fail "복원 후에도 백업 이후 데이터가 남아 있음"
+ls "$BACKUP_DIR"/*-prerestore.dump > /dev/null 2>&1 || fail "복원 전 백업이 없음"
+code=$(http_code -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json'   -d '{"email":"nobody@example.com","password":"wrong-password"}')
+[[ "$code" == "401" ]] || fail "복원 후 API 기대 401, 실제 $code"
+log "PASS: 백업·복원"
+
+log "리허설: 재배포 시 배포 직전 백업"
+bash "$SCRIPTS_DIR/deploy.sh" || fail "재배포 실패"
+ls "$BACKUP_DIR"/*-predeploy.dump > /dev/null 2>&1 || fail "배포 직전 백업이 없음"
+log "PASS: 배포 직전 백업"
+
 echo "ALL PASS"
