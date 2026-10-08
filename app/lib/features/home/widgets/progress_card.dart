@@ -69,7 +69,7 @@ class ProgressCard extends StatelessWidget {
   }
 }
 
-class _HydrationDrop extends StatelessWidget {
+class _HydrationDrop extends StatefulWidget {
   const _HydrationDrop({required this.level, required this.percent, required this.totalMl});
 
   final double level;
@@ -77,35 +77,62 @@ class _HydrationDrop extends StatelessWidget {
   final int totalMl;
 
   @override
+  State<_HydrationDrop> createState() => _HydrationDropState();
+}
+
+class _HydrationDropState extends State<_HydrationDrop> with SingleTickerProviderStateMixin {
+  late final _bubbles = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 동작 줄이기 설정을 켠 사용자에게는 기포를 멈춘 상태로 보인다
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _bubbles.stop();
+    } else if (!_bubbles.isAnimating) {
+      _bubbles.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _bubbles.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final onWater = level > 0.42;
+    final onWater = widget.level > 0.42;
     final textColor = onWater ? Colors.white : AppColors.primaryDeep;
     return SizedBox(
-      width: 168,
-      height: 248,
+      width: 144,
+      height: 226,
       child: Stack(alignment: Alignment.center, children: [
-        Positioned.fill(child: CustomPaint(painter: _DropPainter(level))),
+        Positioned.fill(child: CustomPaint(painter: _DropPainter(widget.level, _bubbles))),
         Positioned(
-          top: 132,
+          top: 118,
           child: Column(children: [
-            Text('오늘 마신 양', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textColor)),
+            Text('오늘 마신 양', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor)),
             const SizedBox(height: 2),
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text(
-                formatNumber(totalMl),
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: textColor, letterSpacing: -1.2),
+                formatNumber(widget.totalMl),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: textColor, letterSpacing: -1),
               ),
               const SizedBox(width: 2),
-              Text('ml', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor)),
+              Text('ml', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor)),
             ]),
             const SizedBox(height: 4),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
               decoration: BoxDecoration(
                 color: onWater ? Colors.white.withValues(alpha: 0.25) : AppColors.primaryTint,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Text('$percent%', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textColor)),
+              child: Text(
+                '${widget.percent}%',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textColor),
+              ),
             ),
           ]),
         ),
@@ -114,23 +141,34 @@ class _HydrationDrop extends StatelessWidget {
   }
 }
 
-/// 앱 로고의 dropPath보다 폭을 줄이고 꼭지를 길게 뺀 게이지 전용 물방울.
+/// 앱 로고의 dropPath보다 폭이 좁은 게이지 전용 물방울.
+/// 뾰족한 꼭지를 잘라 낸 자리를 양옆 곡선의 접선 방향에 맞춘 짧은 곡선으로 이어 끝을 둥글게 만든다.
 Path _slimDropPath(Size size) {
   final w = size.width;
   final h = size.height;
   return Path()
-    ..moveTo(w * 0.5, 0)
-    ..cubicTo(w * 0.56, h * 0.16, w, h * 0.42, w, h * 0.67)
-    ..cubicTo(w, h * 0.88, w * 0.78, h, w * 0.5, h)
-    ..cubicTo(w * 0.22, h, 0, h * 0.88, 0, h * 0.67)
-    ..cubicTo(0, h * 0.42, w * 0.44, h * 0.16, w * 0.5, 0)
+    ..moveTo(w * 0.4642, h * 0.0625)
+    ..cubicTo(w * 0.4875, h * 0.0303, w * 0.5125, h * 0.0303, w * 0.5358, h * 0.0625)
+    ..cubicTo(w * 0.655, h * 0.2268, w * 0.9824, h * 0.47, w, h * 0.69)
+    ..cubicTo(w, h * 0.89, w * 0.78, h, w * 0.5, h)
+    ..cubicTo(w * 0.22, h, 0, h * 0.89, 0, h * 0.69)
+    ..cubicTo(w * 0.0176, h * 0.47, w * 0.345, h * 0.2268, w * 0.4642, h * 0.0625)
     ..close();
 }
 
+/// 기포: 가로 위치, 반지름, 위상(0~1). 위상을 엇갈려 동시에 떠오르지 않게 한다.
+const _bubbleSpecs = <(double, double, double)>[
+  (0.30, 3.0, 0.0),
+  (0.62, 4.5, 0.35),
+  (0.46, 2.5, 0.6),
+  (0.72, 3.0, 0.82),
+];
+
 class _DropPainter extends CustomPainter {
-  _DropPainter(this.level);
+  _DropPainter(this.level, this.bubbles) : super(repaint: bubbles);
 
   final double level;
+  final Animation<double> bubbles;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -149,7 +187,7 @@ class _DropPainter extends CustomPainter {
       canvas.save();
       canvas.clipPath(drop);
       final top = size.height * (1 - level);
-      final amplitude = level >= 1 ? 0.0 : 6.0;
+      final amplitude = level >= 1 ? 0.0 : 5.0;
       final wave = Path()..moveTo(0, top);
       for (var x = 0.0; x <= size.width; x += 4) {
         wave.lineTo(x, top + math.sin(x / size.width * 2 * math.pi) * amplitude);
@@ -167,9 +205,7 @@ class _DropPainter extends CustomPainter {
             colors: [Color(0xFF4CC6F2), AppColors.primary, Color(0xFF0B86B5)],
           ).createShader(Offset(0, top) & Size(size.width, size.height - top)),
       );
-      final bubble = Paint()..color = Colors.white.withValues(alpha: 0.7);
-      canvas.drawCircle(Offset(size.width * 0.3, size.height * 0.9), 3.5, bubble);
-      canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.86), 5, bubble);
+      _paintBubbles(canvas, size, top);
       canvas.restore();
     }
 
@@ -178,8 +214,27 @@ class _DropPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
         ..color = AppColors.primaryLight.withValues(alpha: 0.45),
     );
+  }
+
+  /// 바닥에서 수면까지 떠오르며 좌우로 살짝 흔들리고, 수면 가까이에서 사라진다.
+  void _paintBubbles(Canvas canvas, Size size, double surface) {
+    final bottom = size.height * 0.95;
+    final ceiling = surface + 8;
+    if (bottom - ceiling < 16) return;
+    for (final (x, radius, phase) in _bubbleSpecs) {
+      final t = (bubbles.value + phase) % 1;
+      final y = bottom - (bottom - ceiling) * t;
+      final dx = math.sin(t * 2 * math.pi * 1.5 + phase * 6) * 3;
+      final fade = t < 0.15 ? t / 0.15 : (t > 0.8 ? (1 - t) / 0.2 : 1.0);
+      canvas.drawCircle(
+        Offset(size.width * x + dx, y),
+        radius,
+        Paint()..color = Colors.white.withValues(alpha: 0.65 * fade),
+      );
+    }
   }
 
   @override

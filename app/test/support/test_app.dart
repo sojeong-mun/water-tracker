@@ -67,6 +67,9 @@ class TestBackend {
 }
 
 Future<void> pumpTestApp(WidgetTester tester, TestBackend backend) async {
+  // 홈 물방울 기포가 무한 반복이라 pumpAndSettle이 끝나지 않으므로 동작 줄이기 상태로 띄운다
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(ProviderScope(
     retry: noRetry,
     overrides: backend.overrides,
