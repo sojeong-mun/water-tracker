@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
 import '../../../data/models/profile.dart';
-import '../../../shared/titles.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
 import '../../auth/validators.dart';
@@ -12,10 +11,9 @@ import '../my_actions.dart';
 String _weightText(double weight) => weight == weight.roundToDouble() ? '${weight.round()}' : '$weight';
 
 class ProfileCard extends ConsumerWidget {
-  const ProfileCard({super.key, required this.profile, required this.earnedBadges});
+  const ProfileCard({super.key, required this.profile});
 
   final Profile profile;
-  final int earnedBadges;
 
   Future<void> _editNickname(BuildContext context, WidgetRef ref) async {
     final value = await showTextInputDialog(
@@ -81,8 +79,7 @@ class ProfileCard extends ConsumerWidget {
             onPressed: () => _editNickname(context, ref),
           ),
         ]),
-        PillLabel(titleFor(earnedBadges), icon: Icons.emoji_events_outlined),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         Row(children: [
           _InfoPill(
             key: const Key('edit-weight'),
@@ -91,8 +88,6 @@ class ProfileCard extends ConsumerWidget {
             unit: 'kg',
             onTap: () => _editWeight(context, ref),
           ),
-          const SizedBox(width: 8),
-          _InfoPill(label: '획득 배지', value: '$earnedBadges', unit: '개'),
           const SizedBox(width: 8),
           _InfoPill(label: '목표 방식', value: profile.goalIsManual ? '직접' : '자동'),
         ]),
@@ -122,14 +117,16 @@ class _InfoPill extends StatelessWidget {
               child: Column(children: [
                 Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 2),
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  if (unit != null)
-                    TextSpan(
-                      text: unit,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                    ),
-                ])),
+                FittedBox(
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    if (unit != null)
+                      TextSpan(
+                        text: unit,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      ),
+                  ])),
+                ),
               ]),
             ),
           ),

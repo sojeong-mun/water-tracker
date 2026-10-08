@@ -6,7 +6,6 @@ import '../../../core/theme.dart';
 import '../../../data/models/drink_log.dart';
 import '../../../data/models/summary.dart';
 import '../../../shared/format.dart';
-import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/surface_card.dart';
 
 class ProgressCard extends StatelessWidget {
@@ -82,19 +81,19 @@ class _HydrationDrop extends StatelessWidget {
     final onWater = level > 0.42;
     final textColor = onWater ? Colors.white : AppColors.primaryDeep;
     return SizedBox(
-      width: 200,
-      height: 250,
+      width: 168,
+      height: 248,
       child: Stack(alignment: Alignment.center, children: [
         Positioned.fill(child: CustomPaint(painter: _DropPainter(level))),
         Positioned(
-          top: 128,
+          top: 132,
           child: Column(children: [
             Text('오늘 마신 양', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textColor)),
             const SizedBox(height: 2),
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text(
                 formatNumber(totalMl),
-                style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: textColor, letterSpacing: -1.2),
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: textColor, letterSpacing: -1.2),
               ),
               const SizedBox(width: 2),
               Text('ml', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor)),
@@ -115,6 +114,19 @@ class _HydrationDrop extends StatelessWidget {
   }
 }
 
+/// 앱 로고의 dropPath보다 폭을 줄이고 꼭지를 길게 뺀 게이지 전용 물방울.
+Path _slimDropPath(Size size) {
+  final w = size.width;
+  final h = size.height;
+  return Path()
+    ..moveTo(w * 0.5, 0)
+    ..cubicTo(w * 0.56, h * 0.16, w, h * 0.42, w, h * 0.67)
+    ..cubicTo(w, h * 0.88, w * 0.78, h, w * 0.5, h)
+    ..cubicTo(w * 0.22, h, 0, h * 0.88, 0, h * 0.67)
+    ..cubicTo(0, h * 0.42, w * 0.44, h * 0.16, w * 0.5, 0)
+    ..close();
+}
+
 class _DropPainter extends CustomPainter {
   _DropPainter(this.level);
 
@@ -122,7 +134,7 @@ class _DropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final drop = dropPath(size);
+    final drop = _slimDropPath(size);
     canvas.drawPath(
       drop,
       Paint()
@@ -167,11 +179,6 @@ class _DropPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..color = AppColors.primaryLight.withValues(alpha: 0.45),
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.86, size.height * 0.36),
-      14,
-      Paint()..color = AppColors.primary.withValues(alpha: 0.9),
     );
   }
 

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/core/api/app_exception.dart';
 import 'package:water_tracker/features/home/home_screen.dart';
 
-import '../../support/fakes.dart';
 import '../../support/test_app.dart';
 
 void main() {
@@ -112,16 +111,6 @@ void main() {
     await tester.tap(find.text('좋아요'));
     await tester.pumpAndSettle();
     expect(find.text('2,000ml 다 채웠어요 🎉'), findsNothing);
-  });
-
-  testWidgets('새 배지를 얻으면 배지 다이얼로그', (tester) async {
-    backend.drinks.nextNewBadges = [sampleBadge('first_log', 1, '이제 마셔야지', achieved: true)];
-    await pumpTestApp(tester, backend);
-
-    await tapKey(tester, 'quick-submit');
-
-    expect(find.text('신규 배지 획득!'), findsOneWidget);
-    expect(find.text('처음으로 물을 마셨습니다!'), findsOneWidget);
   });
 
   testWidgets('기록을 눌러 삭제', (tester) async {

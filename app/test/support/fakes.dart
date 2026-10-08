@@ -1,12 +1,10 @@
 import 'package:water_tracker/core/api/app_exception.dart';
 import 'package:water_tracker/core/auth/token_storage.dart';
-import 'package:water_tracker/data/models/badge.dart';
 import 'package:water_tracker/data/models/drink_log.dart';
 import 'package:water_tracker/data/models/profile.dart';
 import 'package:water_tracker/data/models/summary.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
-import 'package:water_tracker/data/repositories/badge_repository.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
 import 'package:water_tracker/data/repositories/profile_repository.dart';
 import 'package:water_tracker/data/repositories/sub_type_repository.dart';
@@ -27,33 +25,6 @@ Profile sampleProfile() => const Profile(
       notiEnd: '22:00',
       notiIntervalMin: 60,
     );
-
-UserBadge sampleBadge(String conditionType, int value, String label, {bool achieved = false, int order = 1}) =>
-    UserBadge(
-      id: 'badge-$conditionType-$value',
-      label: label,
-      description: '$label 설명',
-      conditionType: conditionType,
-      conditionValue: value,
-      achieved: achieved,
-      achievedAt: achieved ? DateTime.utc(2026, 10, 6) : null,
-      sortOrder: order,
-    );
-
-List<UserBadge> sampleBadges({int achievedCount = 0}) {
-  final specs = [
-    ('first_log', 1, '이제 마셔야지'),
-    ('daily_goal', 1, '오늘도 마셔야지'),
-    ('streak', 5, '계속 마셔야지'),
-    ('total_days', 10, '자주 마셔야지'),
-    ('streak', 30, '꾸준히 마셔야지'),
-    ('total_days', 30, '늘 마셔야지'),
-  ];
-  return [
-    for (var i = 0; i < specs.length; i++)
-      sampleBadge(specs[i].$1, specs[i].$2, specs[i].$3, achieved: i < achievedCount, order: i + 1),
-  ];
-}
 
 class FakeAuthRepository implements AuthRepository {
   final calls = <String>[];
@@ -138,7 +109,6 @@ class FakeDrinkStore {
   int goal = 2000;
   int streak = 0;
   final logs = <DrinkLog>[];
-  List<UserBadge> nextNewBadges = const [];
   Object? error;
   var _seq = 0;
 
@@ -242,20 +212,7 @@ class FakeDrinkLogRepository implements DrinkLogRepository {
     return store.streak;
   }
 
-  DrinkLogChange _change(DrinkLog log) {
-    final badges = store.nextNewBadges;
-    store.nextNewBadges = const [];
-    return DrinkLogChange(log: log, streak: store.streak, newBadges: badges);
-  }
-}
-
-class FakeBadgeRepository implements BadgeRepository {
-  FakeBadgeRepository([List<UserBadge>? badges]) : badges = badges ?? sampleBadges();
-
-  List<UserBadge> badges;
-
-  @override
-  Future<List<UserBadge>> fetch() async => badges;
+  DrinkLogChange _change(DrinkLog log) => DrinkLogChange(log: log, streak: store.streak);
 }
 
 class FakeSubTypeRepository implements SubTypeRepository {

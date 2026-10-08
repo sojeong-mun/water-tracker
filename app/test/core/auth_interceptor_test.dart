@@ -59,7 +59,7 @@ void main() {
   test('동시에 만료돼도 refresh는 한 번만 보낸다', () async {
     final results = await Future.wait([
       client.get('/api/v1/me/profile'),
-      client.get('/api/v1/me/badges'),
+      client.get('/api/v1/drink-logs'),
       client.get('/api/v1/me/summary'),
     ]);
 

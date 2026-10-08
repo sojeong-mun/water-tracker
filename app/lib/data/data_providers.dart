@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/subtypes.dart';
-import 'models/badge.dart';
 import 'models/profile.dart';
-import 'repositories/badge_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/sub_type_repository.dart';
 
@@ -18,9 +16,6 @@ class ProfileController extends AsyncNotifier<Profile> {
     state = AsyncData(saved);
   }
 }
-
-final badgesProvider =
-    FutureProvider.autoDispose<List<UserBadge>>((ref) => ref.watch(badgeRepositoryProvider).fetch());
 
 final subTypesProvider =
     AsyncNotifierProvider.autoDispose<SubTypesController, Map<String, List<SubTypeItem>>>(SubTypesController.new);

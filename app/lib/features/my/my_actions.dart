@@ -25,5 +25,4 @@ Future<void> resetAllData(WidgetRef ref) async {
   await ref.read(accountRepositoryProvider).resetData();
   ref.invalidate(todayProvider);
   ref.invalidate(reportProvider);
-  ref.invalidate(badgesProvider);
 }

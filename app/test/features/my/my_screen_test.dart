@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/features/my/my_screen.dart';
 
-import '../../support/fakes.dart';
 import '../../support/test_app.dart';
 
 void main() {
@@ -35,14 +34,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('닉네임·타이틀·배지 수를 보여준다', (tester) async {
-    backend.badges.badges = sampleBadges(achievedCount: 3);
+  testWidgets('닉네임과 배지 없는 프로필 요약을 보여준다', (tester) async {
     await openMy(tester);
 
     expect(find.text('물요정'), findsOneWidget);
-    expect(find.text('열심 마심이'), findsOneWidget);
-    await reveal(tester, find.text('배지 3/6'));
-    expect(find.text('배지 3/6'), findsOneWidget);
+    expect(find.text('체중'), findsOneWidget);
+    expect(find.textContaining('배지'), findsNothing);
   });
 
   testWidgets('닉네임 수정은 trim해서 저장하고 빈 값은 막는다', (tester) async {
@@ -100,7 +97,7 @@ void main() {
     await openMy(tester);
 
     await tapKey(tester, 'reset-data');
-    expect(find.text('모든 기록을 지우고 배지를 초기화할까요? 되돌릴 수 없어요.'), findsOneWidget);
+    expect(find.text('모든 기록을 지울까요? 되돌릴 수 없어요.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('confirm-ok')));
     await tester.pumpAndSettle();
 

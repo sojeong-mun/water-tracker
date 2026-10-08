@@ -11,7 +11,6 @@ import 'package:water_tracker/features/auth/social_auth_client.dart';
 import 'package:water_tracker/features/notifications/reminder_scheduler.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
-import 'package:water_tracker/data/repositories/badge_repository.dart';
 import 'package:water_tracker/data/repositories/challenge_repository.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
 import 'package:water_tracker/data/repositories/group_repository.dart';
@@ -39,7 +38,6 @@ class TestBackend {
   final drinks = FakeDrinkStore();
   late final summary = FakeSummaryRepository(drinks);
   late final drinkLogs = FakeDrinkLogRepository(drinks);
-  final badges = FakeBadgeRepository();
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
   final social = FakeSocialAuthClient();
@@ -56,7 +54,6 @@ class TestBackend {
         profileRepositoryProvider.overrideWithValue(profile),
         summaryRepositoryProvider.overrideWithValue(summary),
         drinkLogRepositoryProvider.overrideWithValue(drinkLogs),
-        badgeRepositoryProvider.overrideWithValue(badges),
         subTypeRepositoryProvider.overrideWithValue(subTypes),
         accountRepositoryProvider.overrideWithValue(account),
         socialAuthClientProvider.overrideWithValue(social),

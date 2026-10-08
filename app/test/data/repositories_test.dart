@@ -4,7 +4,6 @@ import 'package:water_tracker/core/api/api_dio.dart';
 import 'package:water_tracker/data/models/drink_log.dart';
 import 'package:water_tracker/data/models/profile.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
-import 'package:water_tracker/data/repositories/badge_repository.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
 import 'package:water_tracker/data/repositories/profile_repository.dart';
 import 'package:water_tracker/data/repositories/sub_type_repository.dart';
@@ -23,17 +22,6 @@ const _logJson = {
   'logDate': '2026-10-06',
   'subTypeId': 'latte',
   'subTypeLabel': '라떼',
-};
-
-const _badgeJson = {
-  'id': 'b-1',
-  'label': '이제 마셔야지',
-  'description': '처음으로 음료를 기록했을 때 획득',
-  'conditionType': 'first_log',
-  'conditionValue': 1,
-  'achieved': true,
-  'achievedAt': '2026-10-06T01:05:00Z',
-  'sortOrder': 1,
 };
 
 void main() {
@@ -114,11 +102,10 @@ void main() {
     expect(adapter.requests.single.queryParameters, {'date': '2026-10-05'});
   });
 
-  test('기록 생성 응답을 log·streak·newBadges로 읽는다', () async {
+  test('기록 생성 응답을 log·streak로 읽는다', () async {
     adapter.handler = (_) => const FakeResponse(201, {
           'log': _logJson,
           'streak': 1,
-          'newBadges': [_badgeJson],
         });
 
     final change = await DrinkLogRepository(api).create(DrinkLogInput(
@@ -132,7 +119,6 @@ void main() {
     expect(change.log.effectiveMl, 284);
     expect(change.log.loggedAt, DateTime.utc(2026, 10, 6, 1, 5));
     expect(change.streak, 1);
-    expect(change.newBadges.single.conditionType, 'first_log');
     expect(adapter.requests.single.data, {
       'categoryId': 'coffee',
       'amountMl': 355,
@@ -155,15 +141,6 @@ void main() {
     expect(adapter.requests.first.queryParameters, {'from': '2026-09-28', 'to': '2026-10-11'});
     expect(adapter.requests.last.path, '/api/v1/drink-logs/log-1');
     expect(streak, 0);
-  });
-
-  test('배지 목록을 읽는다', () async {
-    adapter.handler = (_) => const FakeResponse(200, [_badgeJson]);
-
-    final badges = await BadgeRepository(api).fetch();
-
-    expect(badges.single.achieved, isTrue);
-    expect(badges.single.achievedAt, DateTime.utc(2026, 10, 6, 1, 5));
   });
 
   test('세부 종류를 읽고 카테고리 목록을 교체한다', () async {

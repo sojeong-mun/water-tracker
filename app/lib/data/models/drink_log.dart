@@ -1,5 +1,3 @@
-import 'badge.dart';
-
 class DrinkLog {
   const DrinkLog({
     required this.id,
@@ -63,17 +61,13 @@ class DrinkLogInput {
 }
 
 class DrinkLogChange {
-  const DrinkLogChange({required this.log, required this.streak, required this.newBadges});
+  const DrinkLogChange({required this.log, required this.streak});
 
   factory DrinkLogChange.fromJson(Map<String, dynamic> json) => DrinkLogChange(
         log: DrinkLog.fromJson(json['log'] as Map<String, dynamic>),
         streak: json['streak'] as int,
-        newBadges: (json['newBadges'] as List<dynamic>)
-            .map((b) => UserBadge.fromJson(b as Map<String, dynamic>))
-            .toList(),
       );
 
   final DrinkLog log;
   final int streak;
-  final List<UserBadge> newBadges;
 }
