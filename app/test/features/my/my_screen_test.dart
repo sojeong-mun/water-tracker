@@ -72,9 +72,7 @@ void main() {
   testWidgets('수동 목표로 바꾸고 직접 입력한다', (tester) async {
     await openMy(tester);
 
-    await reveal(tester, find.text('수동'));
-    await tester.tap(find.text('수동'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, 'goal-mode');
     expect(backend.profile.updates.last.goalIsManual, isTrue);
 
     await tapKey(tester, 'edit-goal');

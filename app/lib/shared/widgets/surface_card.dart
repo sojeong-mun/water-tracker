@@ -30,7 +30,8 @@ class SurfaceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.card),
           boxShadow: AppShadows.card,
         ),
-        child: child,
+        // 카드 배경 위에서 ListTile·InkWell 물결 효과가 보이도록 투명 Material을 둔다.
+        child: Material(type: MaterialType.transparency, child: child),
       );
 }
 

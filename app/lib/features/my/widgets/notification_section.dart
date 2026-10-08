@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../../../data/models/profile.dart';
+import '../../../shared/widgets/surface_card.dart';
 import '../../notifications/reminder_scheduler.dart';
 import '../../notifications/reminder_times.dart';
 import '../my_actions.dart';
@@ -12,6 +14,13 @@ TimeOfDay _parse(String value) {
   final minutes = parseHm(value) ?? 0;
   return TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
 }
+
+String _intervalLabel(int minutes) => switch (minutes) {
+      60 => '1시간',
+      120 => '2시간',
+      180 => '3시간',
+      _ => '$minutes분',
+    };
 
 class NotificationSection extends ConsumerWidget {
   const NotificationSection({super.key, required this.profile});
@@ -44,58 +53,119 @@ class NotificationSection extends ConsumerWidget {
     await saveProfile(context, ref, ProfileUpdate(notiStart: _hm(start), notiEnd: _hm(end)));
   }
 
-  Future<void> _editInterval(BuildContext context, WidgetRef ref) async {
-    final current = nearestInterval(profile.notiIntervalMin);
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('알림 간격'),
-        children: [
-          for (final minutes in reminderIntervals)
-            ListTile(
-              key: Key('noti-interval-$minutes'),
-              title: Text('$minutes분'),
-              trailing: minutes == current ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.pop(context, minutes),
-            ),
-        ],
-      ),
-    );
-    if (picked != null && picked != profile.notiIntervalMin && context.mounted) {
-      await saveProfile(context, ref, ProfileUpdate(notiIntervalMin: picked));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      child: Column(children: [
-        SwitchListTile(
-          key: const Key('noti-toggle'),
-          title: const Text('물 마시기 알림'),
-          value: profile.notiEnabled,
-          onChanged: (v) => _toggle(context, ref, v),
-        ),
-        ListTile(
-          key: const Key('noti-window'),
-          title: const Text('시간대'),
-          trailing: Text('${profile.notiStart} – ${profile.notiEnd}'),
-          onTap: () => _editWindow(context, ref),
-        ),
-        ListTile(
-          key: const Key('noti-interval'),
-          title: const Text('간격'),
-          trailing: Text('${nearestInterval(profile.notiIntervalMin)}분'),
-          onTap: () => _editInterval(context, ref),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Text(
-            '휴대폰 절전 상태에 따라 알림이 몇 분 늦을 수 있어요.',
-            style: Theme.of(context).textTheme.bodySmall,
+    final current = nearestInterval(profile.notiIntervalMin);
+    return SurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.notifications_active_outlined, color: AppColors.primaryDeep),
           ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('물 마시기 리마인더', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text('설정한 간격마다 물 마실 시간을 알려 줘요',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            ]),
+          ),
+          Switch(
+            key: const Key('noti-toggle'),
+            value: profile.notiEnabled,
+            onChanged: (v) => _toggle(context, ref, v),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        const Text('알림 주기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: AppColors.surfaceLow, borderRadius: BorderRadius.circular(999)),
+          child: Row(children: [
+            for (final minutes in reminderIntervals)
+              Expanded(
+                child: _IntervalOption(
+                  key: Key('noti-interval-$minutes'),
+                  label: _intervalLabel(minutes),
+                  selected: minutes == current,
+                  onTap: minutes == profile.notiIntervalMin
+                      ? null
+                      : () => saveProfile(context, ref, ProfileUpdate(notiIntervalMin: minutes)),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Material(
+          color: AppColors.surfaceLow,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            key: const Key('noti-window'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _editWindow(context, ref),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                const Icon(Icons.nights_stay_outlined, color: AppColors.textSecondary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('알림 시간대', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${profile.notiStart} – ${profile.notiEnd}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  ]),
+                ),
+                const PillLabel('수정'),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          '휴대폰 절전 상태에 따라 알림이 몇 분 늦을 수 있어요.',
+          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
         ),
       ]),
     );
   }
+}
+
+class _IntervalOption extends StatelessWidget {
+  const _IntervalOption({super.key, required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? Colors.white : Colors.transparent,
+        shape: const StadiumBorder(),
+        elevation: selected ? 1 : 0,
+        shadowColor: AppColors.primary.withValues(alpha: 0.3),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Center(
+              child: FittedBox(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? AppColors.primaryDeep : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }

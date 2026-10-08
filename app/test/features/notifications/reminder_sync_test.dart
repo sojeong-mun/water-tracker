@@ -57,7 +57,6 @@ void main() {
   testWidgets('간격을 바꾸면 저장한다', (tester) async {
     await openMy(tester);
 
-    await tapKey(tester, 'noti-interval');
     await tapKey(tester, 'noti-interval-90');
 
     expect(backend.profile.updates.single.notiIntervalMin, 90);
