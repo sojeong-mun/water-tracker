@@ -80,16 +80,6 @@ void main() {
     expect(result.isEmpty, isTrue);
   });
 
-  test('새 배지는 축하 문구와 함께 돌려준다', () async {
-    store.nextNewBadges = [sampleBadge('first_log', 1, '이제 마셔야지', achieved: true)];
-    final controller = await ready();
-
-    final result = await controller.add(const DrinkLogInput(categoryId: 'water', amountMl: 200));
-
-    expect(result.badges.single.label, '이제 마셔야지');
-    expect(result.badges.single.message, '처음으로 물을 마셨습니다!');
-  });
-
   test('수정과 삭제', () async {
     final log = store.addLog(categoryId: 'water', amountMl: 500);
     final controller = await ready();
@@ -116,5 +106,12 @@ void main() {
     await container.read(groupDetailProvider('g-1').future);
 
     expect(groups.detailCalls, 2);
+  });
+
+  test('목표를 이번에 처음 넘겼을 때만 true', () {
+    expect(goalJustReached(1900, 2100, 2000), isTrue);
+    expect(goalJustReached(1900, 2000, 2000), isTrue);
+    expect(goalJustReached(2000, 2200, 2000), isFalse);
+    expect(goalJustReached(1000, 1500, 2000), isFalse);
   });
 }

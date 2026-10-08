@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
 import '../../../shared/categories.dart';
 import '../report_aggregate.dart';
 
@@ -27,7 +28,7 @@ class HourlyChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               getTitlesWidget: (value, meta) => value % 6 == 0
-                  ? Text('${value.toInt()}시', style: const TextStyle(fontSize: 10))
+                  ? Text('${value.toInt()}시', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary))
                   : const SizedBox.shrink(),
             ),
           ),
@@ -39,7 +40,7 @@ class HourlyChart extends StatelessWidget {
                 toY: (byHour[hour]?.amountMl ?? 0).toDouble(),
                 width: 8,
                 color: DrinkCategory.byId(byHour[hour]?.categoryId ?? 'water').barColor,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                borderRadius: BorderRadius.circular(4),
               ),
             ]),
         ],

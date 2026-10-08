@@ -4,14 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/app_exception.dart';
 import '../../core/error_messages.dart';
 import '../../data/models/drink_log.dart';
+import '../../core/theme.dart';
 import '../../shared/categories.dart';
 import '../../shared/widgets/async_states.dart';
+import '../../shared/widgets/brand_header.dart';
+import '../../shared/widgets/surface_card.dart';
+import 'caffeine_balance.dart';
 import 'today_controller.dart';
+import 'widgets/caffeine_alert_card.dart';
 import 'widgets/celebration_dialogs.dart';
 import 'widgets/drink_entry_sheet.dart';
 import 'widgets/entry_list.dart';
 import 'widgets/progress_card.dart';
-import 'widgets/quick_add_chips.dart';
+import 'widgets/quick_log_card.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,12 +46,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  Future<void> _quickAdd(QuickAdd quick) async {
-    if (quick.categoryId == DrinkCategory.water.id) {
-      await _run(() => _controller.add(DrinkLogInput(categoryId: quick.categoryId, amountMl: quick.amountMl)));
+  Future<void> _quickAdd(String categoryId, int amountMl) async {
+    if (categoryId == DrinkCategory.water.id) {
+      await _run(() => _controller.add(DrinkLogInput(categoryId: categoryId, amountMl: amountMl)));
       return;
     }
-    final result = await showDrinkEntrySheet(context, categoryId: quick.categoryId, amountMl: quick.amountMl);
+    final result = await showDrinkEntrySheet(context, categoryId: categoryId, amountMl: amountMl);
     if (result?.input != null) await _run(() => _controller.add(result!.input!));
   }
 
@@ -88,24 +93,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
-    final textTheme = Theme.of(context).textTheme;
 
     Widget body;
     if (today.hasValue) {
       final data = today.value!;
+      final caffeine = caffeineBalanceOf(data.logs);
       body = RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
-            ProgressCard(summary: data.summary),
-            const SizedBox(height: 20),
-            Text('빠른 기록', style: textTheme.titleSmall),
-            const SizedBox(height: 8),
-            QuickAddChips(enabled: !_busy, onTap: _quickAdd),
-            const SizedBox(height: 20),
-            Text('오늘 기록', style: textTheme.titleSmall),
-            const SizedBox(height: 8),
+            BrandHeader(tag: '오늘', trailing: StreakChip(streak: data.summary.streak)),
+            ProgressCard(summary: data.summary, logs: data.logs),
+            if (caffeine.needsRefill)
+              CaffeineAlertCard(
+                balance: caffeine,
+                enabled: !_busy,
+                onRefill: () => _quickAdd(DrinkCategory.water.id, caffeine.remainingMl),
+              ),
+            QuickLogCard(enabled: !_busy, onSubmit: _quickAdd, onDetail: _manualAdd),
+            const SizedBox(height: 16),
+            SectionTitle(
+              '오늘의 음수 타임라인',
+              icon: Icons.history,
+              trailing: Text(
+                '총 ${data.logs.length}회 기록',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDeep),
+              ),
+            ),
+            const SizedBox(height: 6),
             EntryList(logs: data.logs, onTap: _edit),
           ],
         ),
@@ -116,14 +132,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body = const LoadingView();
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('오늘')),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('home-add'),
-        onPressed: _busy || !today.hasValue ? null : _manualAdd,
-        child: const Icon(Icons.add),
-      ),
-      body: body,
-    );
+    return Scaffold(body: SafeArea(bottom: false, child: body));
   }
 }

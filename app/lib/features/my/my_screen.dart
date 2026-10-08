@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/app_exception.dart';
 import '../../core/error_messages.dart';
+import '../../core/theme.dart';
 import '../../data/data_providers.dart';
 import '../../shared/widgets/async_states.dart';
+import '../../shared/widgets/brand_header.dart';
+import '../../shared/widgets/surface_card.dart';
 import '../../shared/widgets/text_input_dialog.dart';
 import '../auth/auth_controller.dart';
 import 'my_actions.dart';
-import 'widgets/badge_grid.dart';
 import 'widgets/goal_section.dart';
 import 'widgets/notification_section.dart';
 import 'widgets/profile_card.dart';
@@ -24,7 +26,7 @@ class MyScreen extends ConsumerWidget {
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: '모든 기록을 지우고 배지를 초기화할까요? 되돌릴 수 없어요.',
+      title: '모든 기록을 지울까요? 되돌릴 수 없어요.',
       confirmLabel: '초기화',
     );
     if (!confirmed || !context.mounted) return;
@@ -40,45 +42,39 @@ class MyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final badges = ref.watch(badgesProvider).value ?? const [];
-    final earned = badges.where((b) => b.achieved).length;
-    final textTheme = Theme.of(context).textTheme;
-
-    Widget section(String title) => Padding(
-          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-          child: Text(title, style: textTheme.titleSmall),
+    Widget section(String title, IconData icon) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
+          child: SectionTitle(title, icon: icon),
         );
 
     Widget body;
     if (profile.hasValue) {
       final p = profile.value!;
       body = ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          ProfileCard(profile: p, earnedBadges: earned),
-          section('목표·생활 패턴'),
+          const BrandHeader(tag: '설정'),
+          ProfileCard(profile: p),
+          section('맞춤 수분 목표', Icons.tune),
           GoalSection(profile: p),
-          section('알림'),
+          section('알림', Icons.notifications_none),
           NotificationSection(profile: p),
-          section('배지 $earned/${badges.length}'),
-          BadgeGrid(badges: badges),
-          section('계정'),
-          Card(
-            child: Column(children: [
-              ListTile(
-                key: const Key('logout'),
-                leading: const Icon(Icons.logout),
-                title: const Text('로그아웃'),
-                onTap: () => _logout(context, ref),
-              ),
-              ListTile(
-                key: const Key('reset-data'),
-                leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
-                title: Text('데이터 초기화', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                onTap: () => _reset(context, ref),
-              ),
-            ]),
-          ),
+          const SizedBox(height: 20),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton(
+              key: const Key('reset-data'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.grapefruit),
+              onPressed: () => _reset(context, ref),
+              child: const Text('데이터 초기화'),
+            ),
+            const Text('·', style: TextStyle(color: AppColors.textMuted)),
+            TextButton(
+              key: const Key('logout'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+              onPressed: () => _logout(context, ref),
+              child: const Text('로그아웃'),
+            ),
+          ]),
         ],
       );
     } else if (profile.hasError) {
@@ -87,6 +83,6 @@ class MyScreen extends ConsumerWidget {
       body = const LoadingView();
     }
 
-    return Scaffold(appBar: AppBar(title: const Text('내 정보')), body: body);
+    return Scaffold(body: SafeArea(bottom: false, child: body));
   }
 }

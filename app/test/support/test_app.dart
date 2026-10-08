@@ -11,7 +11,6 @@ import 'package:water_tracker/features/auth/social_auth_client.dart';
 import 'package:water_tracker/features/notifications/reminder_scheduler.dart';
 import 'package:water_tracker/data/repositories/account_repository.dart';
 import 'package:water_tracker/data/repositories/auth_repository.dart';
-import 'package:water_tracker/data/repositories/badge_repository.dart';
 import 'package:water_tracker/data/repositories/challenge_repository.dart';
 import 'package:water_tracker/data/repositories/drink_log_repository.dart';
 import 'package:water_tracker/data/repositories/group_repository.dart';
@@ -39,7 +38,6 @@ class TestBackend {
   final drinks = FakeDrinkStore();
   late final summary = FakeSummaryRepository(drinks);
   late final drinkLogs = FakeDrinkLogRepository(drinks);
-  final badges = FakeBadgeRepository();
   final subTypes = FakeSubTypeRepository();
   final account = FakeAccountRepository();
   final social = FakeSocialAuthClient();
@@ -56,7 +54,6 @@ class TestBackend {
         profileRepositoryProvider.overrideWithValue(profile),
         summaryRepositoryProvider.overrideWithValue(summary),
         drinkLogRepositoryProvider.overrideWithValue(drinkLogs),
-        badgeRepositoryProvider.overrideWithValue(badges),
         subTypeRepositoryProvider.overrideWithValue(subTypes),
         accountRepositoryProvider.overrideWithValue(account),
         socialAuthClientProvider.overrideWithValue(social),
@@ -70,6 +67,9 @@ class TestBackend {
 }
 
 Future<void> pumpTestApp(WidgetTester tester, TestBackend backend) async {
+  // 홈 물방울 기포가 무한 반복이라 pumpAndSettle이 끝나지 않으므로 동작 줄이기 상태로 띄운다
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(ProviderScope(
     retry: noRetry,
     overrides: backend.overrides,

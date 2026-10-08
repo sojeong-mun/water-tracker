@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/profile.dart';
 import '../groups/group_providers.dart';
@@ -26,7 +27,8 @@ class AppShell extends ConsumerWidget {
 
   /// 로그인 상태에서 프로필의 알림 설정이 바뀔 때마다 기기 예약을 맞춘다.
   void _syncReminders(WidgetRef ref, Profile? previous, Profile next) {
-    final changed = previous == null ||
+    final changed =
+        previous == null ||
         previous.notiEnabled != next.notiEnabled ||
         previous.notiStart != next.notiStart ||
         previous.notiEnd != next.notiEnd ||
@@ -47,20 +49,34 @@ class AppShell extends ConsumerWidget {
 
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) {
-          if (index == _groupsBranchIndex) _refreshGroups(ref);
-          navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
-          NavigationDestination(
-              icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: '리포트'),
-          NavigationDestination(
-              key: Key('nav-groups'), icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: '그룹'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(boxShadow: AppShadows.raised),
+        child: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: (index) {
+            if (index == _groupsBranchIndex) _refreshGroups(ref);
+            navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.water_drop_outlined),
+              selectedIcon: Icon(Icons.water_drop),
+              label: '홈',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart),
+              label: '리포트',
+            ),
+            NavigationDestination(
+              key: Key('nav-groups'),
+              icon: Icon(Icons.groups_outlined),
+              selectedIcon: Icon(Icons.groups),
+              label: '그룹',
+            ),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
+          ],
+        ),
       ),
     );
   }

@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/data_providers.dart';
 import '../../data/models/drink_log.dart';
 import '../../data/models/summary.dart';
 import '../../data/repositories/drink_log_repository.dart';
 import '../../data/repositories/summary_repository.dart';
 import '../groups/group_providers.dart';
 import '../report/report_controller.dart';
-import 'badge_messages.dart';
+
+bool goalJustReached(int before, int after, int goal) => before < goal && after >= goal;
 
 class TodayData {
   const TodayData({required this.summary, required this.logs});
@@ -16,27 +16,18 @@ class TodayData {
   final List<DrinkLog> logs;
 }
 
-class BadgeCelebration {
-  const BadgeCelebration(this.label, this.message);
-
-  final String label;
-  final String message;
-}
-
 class Celebration {
   const Celebration({
     required this.goalReached,
     required this.goalMl,
     required this.streak,
-    required this.badges,
   });
 
   final bool goalReached;
   final int goalMl;
   final int streak;
-  final List<BadgeCelebration> badges;
 
-  bool get isEmpty => !goalReached && badges.isEmpty;
+  bool get isEmpty => !goalReached;
 }
 
 final todayProvider = AsyncNotifierProvider.autoDispose<TodayController, TodayData>(TodayController.new);
@@ -83,9 +74,6 @@ class TodayController extends AsyncNotifier<TodayData> {
       goalReached: goalReached,
       goalMl: summary.dailyGoalMl,
       streak: change.streak,
-      badges: [
-        for (final badge in change.newBadges) BadgeCelebration(badge.label, badgeMessage(badge, change.log.categoryId)),
-      ],
     );
   }
 
@@ -96,7 +84,6 @@ class TodayController extends AsyncNotifier<TodayData> {
   }
 
   void _invalidateDependents() {
-    ref.invalidate(badgesProvider);
     ref.invalidate(reportProvider);
     ref.invalidate(groupsProvider);
     ref.invalidate(groupDetailProvider);
