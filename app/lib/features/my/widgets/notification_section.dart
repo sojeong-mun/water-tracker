@@ -17,6 +17,7 @@ TimeOfDay _parse(String value) {
 
 String _intervalLabel(int minutes) => switch (minutes) {
       60 => '1시간',
+      90 => '1시간 30분',
       120 => '2시간',
       180 => '3시간',
       _ => '$minutes분',
