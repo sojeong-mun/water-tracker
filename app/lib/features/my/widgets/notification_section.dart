@@ -32,6 +32,7 @@ class NotificationSection extends ConsumerWidget {
     if (enable) {
       final messenger = ScaffoldMessenger.of(context);
       final granted = await ref.read(reminderSchedulerProvider).requestPermission();
+      ref.invalidate(notificationPermissionProvider);
       if (!granted) {
         messenger.showSnackBar(
           const SnackBar(content: Text('알림 권한이 꺼져 있어요. 휴대폰 설정에서 알림을 허용해 주세요.')),
@@ -81,6 +82,7 @@ class NotificationSection extends ConsumerWidget {
             onChanged: (v) => _toggle(context, ref, v),
           ),
         ]),
+        if (profile.notiEnabled) const _PermissionWarning(),
         const SizedBox(height: 16),
         const Text('알림 주기', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
         const SizedBox(height: 8),
@@ -130,6 +132,52 @@ class NotificationSection extends ConsumerWidget {
         const Text(
           '휴대폰 절전 상태에 따라 알림이 몇 분 늦을 수 있어요.',
           style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 알림을 켠 뒤 휴대폰 설정에서 권한을 끈 경우. 저장된 설정은 그대로 두고 안내만 한다
+/// (권한을 다시 허용하면 별도 조작 없이 예약대로 알림이 온다).
+class _PermissionWarning extends ConsumerStatefulWidget {
+  const _PermissionWarning();
+
+  @override
+  ConsumerState<_PermissionWarning> createState() => _PermissionWarningState();
+}
+
+class _PermissionWarningState extends ConsumerState<_PermissionWarning> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(notificationPermissionProvider));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(notificationPermissionProvider).value != false) return const SizedBox.shrink();
+    return Container(
+      key: const Key('noti-permission-warning'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.surfaceLow, borderRadius: BorderRadius.circular(14)),
+      child: const Row(children: [
+        Icon(Icons.notifications_off_outlined, color: AppColors.textSecondary),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            '휴대폰 설정에서 알림이 꺼져 있어 리마인더가 오지 않아요. 설정 > 앱 > 마셔야지 > 알림에서 허용해 주세요.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
         ),
       ]),
     );

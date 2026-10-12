@@ -126,8 +126,14 @@ class FakeReminderScheduler implements ReminderScheduler {
   final applied = <({bool enabled, String start, String end, int intervalMin})>[];
   int cancelCalls = 0;
 
+  /// 휴대폰 설정의 알림 허용 상태.
+  bool enabledInSettings = true;
+
   @override
   Future<bool> requestPermission() async => granted;
+
+  @override
+  Future<bool> isPermissionGranted() async => enabledInSettings;
 
   @override
   Future<void> apply({required bool enabled, required String start, required String end, required int intervalMin}) async =>

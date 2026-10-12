@@ -54,6 +54,25 @@ void main() {
     expect(find.text('알림 권한이 꺼져 있어요. 휴대폰 설정에서 알림을 허용해 주세요.'), findsOneWidget);
   });
 
+  testWidgets('알림을 켠 뒤 휴대폰 설정에서 권한을 끄면 설정은 두고 안내한다', (tester) async {
+    backend.profile.profile = backend.profile.profile.copyWith(notiEnabled: true);
+    backend.reminders.enabledInSettings = false;
+    await openMy(tester);
+
+    final warning = find.byKey(const Key('noti-permission-warning'));
+    await tester.scrollUntilVisible(warning, 200,
+        scrollable: find.descendant(of: find.byType(MyScreen), matching: find.byType(Scrollable)));
+    expect(warning, findsOneWidget);
+    expect(backend.profile.updates, isEmpty);
+  });
+
+  testWidgets('알림이 꺼져 있으면 권한 안내를 보이지 않는다', (tester) async {
+    backend.reminders.enabledInSettings = false;
+    await openMy(tester);
+
+    expect(find.byKey(const Key('noti-permission-warning')), findsNothing);
+  });
+
   testWidgets('간격을 바꾸면 저장한다', (tester) async {
     await openMy(tester);
 
