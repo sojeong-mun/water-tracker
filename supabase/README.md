@@ -21,7 +21,7 @@ supabase/
 | `20260831-drink-logs-integrity-checks` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-drink-logs-drop-logdate-default` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-profiles-rename-current-title-to-nickname` | ✅ 2026-08-31 | ✅ 2026-08-31 |
-| `20261012-drop-badges` | ⬜ 미적용 | ⬜ 미적용 |
+| `20261012-drop-badges` | ✅ 2026-10-12 | ⬜ 미적용 |
 
 dev는 2026-08-31에 `schema.sql`로 세웠으므로 앞의 세 마이그레이션이 이미 반영된 상태다.
 이후 추가되는 마이그레이션만 양쪽에 따로 적용한다.
