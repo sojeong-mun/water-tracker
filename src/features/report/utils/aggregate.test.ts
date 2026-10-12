@@ -8,6 +8,7 @@ import {
   deltaFromPrev,
   filterByDate,
   filterByWeek,
+  formatAvgInterval,
   getMonday,
   totalAmount,
 } from './aggregate';
@@ -20,6 +21,7 @@ function log(
   hour: number,
   categoryId: string,
   amountMl: number,
+  effectiveMl = amountMl,
 ): DrinkLog {
   const [y, m, d] = logDate.split('-').map(Number);
   return {
@@ -28,7 +30,7 @@ function log(
     loggedAt: new Date(y, m - 1, d, hour, 0).toISOString(),
     categoryId,
     amountMl,
-    effectiveMl: amountMl,
+    effectiveMl,
     logDate,
     subType: null,
   };
@@ -212,5 +214,34 @@ describe('getMonday', () => {
   it('시각을 자정으로 맞춘다', () => {
     const monday = getMonday(new Date(2026, 7, 31, 23, 59, 59));
     expect([monday.getHours(), monday.getMinutes(), monday.getSeconds()]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('formatAvgInterval', () => {
+  const min = 60000;
+
+  it('1시간 미만은 분으로 표기한다', () => {
+    expect(formatAvgInterval(40 * min)).toBe('40분');
+  });
+
+  it('59분 30초 이상은 1시간으로 올린다', () => {
+    expect(formatAvgInterval(59.5 * min)).toBe('1시간');
+    expect(formatAvgInterval(59.4 * min)).toBe('59분');
+  });
+
+  it('시간 경계에서 60분으로 표기하지 않는다', () => {
+    expect(formatAvgInterval(119.5 * min)).toBe('2시간');
+    expect(formatAvgInterval(150 * min)).toBe('2시간 30분');
+  });
+});
+
+describe('effective_ml 기준 집계', () => {
+  it('총량·시간대·요일·카테고리 모두 수분 반영량으로 합산한다', () => {
+    const logs = [log('2026-08-31', 9, 'water', 300), log('2026-08-31', 9, 'coffee', 200, 140)];
+
+    expect(totalAmount(logs)).toBe(440);
+    expect(aggregateByHour(logs)[0].amount).toBe(440);
+    expect(aggregateByWeekday(logs, new Date(2026, 7, 31)).find((d) => d.label === '월')?.amount).toBe(440);
+    expect(aggregateByCategory(logs).find((c) => c.id === 'coffee')?.amount).toBe(140);
   });
 });

@@ -97,10 +97,17 @@ String averageInterval(List<DrinkLog> logs) {
   for (var i = 1; i < times.length; i++) {
     gap += times[i] - times[i - 1];
   }
-  final averageMs = gap / (times.length - 1);
-  final hours = averageMs ~/ 3600000;
-  final minutes = ((averageMs % 3600000) / 60000).round();
-  return hours == 0 ? '$minutes분' : '$hours시간 $minutes분';
+  return formatAverageInterval(gap / (times.length - 1));
+}
+
+/// 분 단위로 먼저 반올림해야 59분 30초 이상이 '60분'이 되지 않는다. 웹 formatAvgInterval과 같은 규칙.
+String formatAverageInterval(double averageMs) {
+  final totalMinutes = (averageMs / 60000).round();
+  final hours = totalMinutes ~/ 60;
+  final minutes = totalMinutes % 60;
+  if (hours == 0) return '$minutes분';
+  if (minutes == 0) return '$hours시간';
+  return '$hours시간 $minutes분';
 }
 
 int? peakHour(List<DrinkLog> logs) {

@@ -94,6 +94,14 @@ void main() {
     );
   });
 
+  test('평균 간격은 분 단위로 먼저 반올림해 60분으로 표기하지 않는다', () {
+    const min = 60000.0;
+    expect(formatAverageInterval(59.5 * min), '1시간');
+    expect(formatAverageInterval(59.4 * min), '59분');
+    expect(formatAverageInterval(119.5 * min), '2시간');
+    expect(formatAverageInterval(150 * min), '2시간 30분');
+  });
+
   test('가장 많이 마신 시간', () {
     expect(peakHour(const []), isNull);
     expect(peakHour([log('2026-08-31', 9, 'water', 100), log('2026-08-31', 14, 'water', 500)]), 14);

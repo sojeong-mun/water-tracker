@@ -25,23 +25,15 @@ import {
   updateDrinkLog,
   DrinkLogError,
 } from '../services/drinkService';
-import { getStreak, syncBadges, getFirstLogCategory } from '../services/badgeService';
+import { getStreak } from '../services/streakService';
 import { getCategoryById } from '../constants/categories';
 import { calcEffectiveMl } from '../utils/calcEffectiveMl';
 import { CATEGORY_DEFAULT_CAFFEINE, calcExtraWaterMl } from '../constants/subtypes';
 import { toLocalDateStr } from '../utils/toLocalDateStr';
 import { formatTime, toIsoAt } from '../utils/time';
-import { BadgeAchievedModal } from '../features/home/BadgeAchievedModal/BadgeAchievedModal';
-import type { DrinkLog, Badge, SubTypeSnapshot } from '../types';
+import type { DrinkLog, SubTypeSnapshot } from '../types';
 import './Home.css';
 
-
-/** 마지막 글자에 받침(종성)이 있는지 판별 */
-function hasFinalConsonant(str: string): boolean {
-  const last = str.charCodeAt(str.length - 1);
-  if (last < 0xAC00 || last > 0xD7A3) return false;
-  return (last - 0xAC00) % 28 !== 0;
-}
 
 function formatDate(date: Date): string {
   const m = date.getMonth() + 1;
@@ -75,6 +67,7 @@ function logToEntry(log: DrinkLog): EntryData {
     id: log.id,
     categoryId: log.categoryId,
     amount: log.amountMl,
+    effectiveMl: log.effectiveMl,
     time: formatTime(new Date(log.loggedAt)),
     loggedAt: log.loggedAt,
     subTypeLabel: log.subType?.label,
@@ -98,15 +91,13 @@ export function Home() {
   const [streak, setStreak] = useState(0);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
-  const [badgeQueue, setBadgeQueue] = useState<{ badge: Badge; description: string }[]>([]);
-  const [activeBadgePopup, setActiveBadgePopup] = useState<{ badge: Badge; description: string } | null>(null);
   const goalShownRef = useRef(false);
   const prevTotalRef = useRef<number | null>(null);
   const savingRef = useRef(false);
   const isMobile = useMediaQuery('(max-width: 900px)');
 
   const baseGoal = user?.dailyGoalMl ?? 2000;
-  const total = entries.reduce((sum, e) => sum + e.amount, 0);
+  const total = entries.reduce((sum, e) => sum + e.effectiveMl, 0);
 
   // 카페인 보충 물 계산
   const todayCaffeineMg = entries.reduce((sum, e) => {
@@ -122,18 +113,10 @@ export function Home() {
   // 순수 물 비율 계산
   const waterAmount = entries
     .filter((e) => e.categoryId === 'water')
-    .reduce((sum, e) => sum + e.amount, 0);
+    .reduce((sum, e) => sum + e.effectiveMl, 0);
   const waterPct = total > 0 ? Math.round((waterAmount / total) * 100) : 0;
 
   const today = toLocalDateStr();
-
-  // 배지 큐에서 다음 팝업 표시
-  useEffect(() => {
-    if (!activeBadgePopup && badgeQueue.length > 0) {
-      setActiveBadgePopup(badgeQueue[0]);
-      setBadgeQueue((q) => q.slice(1));
-    }
-  }, [activeBadgePopup, badgeQueue]);
 
   // 날짜가 바뀌면 축하 모달을 다시 띄울 수 있게 초기화
   useEffect(() => {
@@ -217,27 +200,7 @@ export function Home() {
         setEntries((prev) => [...prev, logToEntry(log)].sort(byLoggedAt));
         setActionError(null);
 
-        // 배지 판정과 연속일 계산이 같은 집계를 쓰므로 한 번에 받는다
-        const { streak: nextStreak, newBadges } = await syncBadges(user.userId);
-        setStreak(nextStreak);
-
-        if (newBadges.length > 0) {
-          const popups: { badge: Badge; description: string }[] = [];
-          for (const b of newBadges) {
-            let desc = b.description;
-            if (b.conditionType === 'first_log') {
-              const firstCatId = await getFirstLogCategory(user.userId);
-              const firstCat = firstCatId ? getCategoryById(firstCatId) : null;
-              const catLabel = firstCat?.label ?? '음료';
-              const josa = hasFinalConsonant(catLabel) ? '을' : '를';
-              desc = `처음으로 ${catLabel}${josa} 마셨습니다!`;
-            } else if (b.conditionType === 'streak' && b.conditionValue === 5) {
-              desc = `5일 연속 목표 달성에 성공하셨습니다!`;
-            }
-            popups.push({ badge: b, description: desc });
-          }
-          setBadgeQueue((prev) => [...prev, ...popups]);
-        }
+        setStreak(await getStreak(user.userId));
       } catch (err) {
         console.error('기록 추가 실패:', err);
         setActionError(
@@ -501,14 +464,6 @@ export function Home() {
           entryCount={entries.length}
           waterPct={waterPct}
           onViewReport={() => { setGoalModalOpen(false); navigate('/report'); }}
-        />
-
-        {/* Badge Achieved Popup */}
-        <BadgeAchievedModal
-          open={!!activeBadgePopup}
-          onClose={() => setActiveBadgePopup(null)}
-          badge={activeBadgePopup?.badge ?? null}
-          description={activeBadgePopup?.description}
         />
 
         {/* Drink Detail Sheet (non-water categories) */}

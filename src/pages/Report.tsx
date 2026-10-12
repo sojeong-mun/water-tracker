@@ -16,6 +16,7 @@ import {
   aggregateByHour,
   aggregateByWeekday,
   aggregateByCategory,
+  formatAvgInterval,
   totalAmount,
 } from '../features/report/utils/aggregate';
 import { CATEGORY_DEFAULT_CAFFEINE } from '../constants/subtypes';
@@ -82,18 +83,14 @@ function calcAvgInterval(logs: DrinkLog[]): string {
   const times = logs.map((l) => new Date(l.loggedAt).getTime()).sort((a, b) => a - b);
   let totalGap = 0;
   for (let i = 1; i < times.length; i++) totalGap += times[i] - times[i - 1];
-  const avgMs = totalGap / (times.length - 1);
-  const hours = Math.floor(avgMs / 3600000);
-  const mins = Math.round((avgMs % 3600000) / 60000);
-  if (hours === 0) return `${mins}분`;
-  return `${hours}시간 ${mins}분`;
+  return formatAvgInterval(totalGap / (times.length - 1));
 }
 
 function peakHour(logs: DrinkLog[]): number {
   const map = new Map<number, number>();
   for (const log of logs) {
     const h = new Date(log.loggedAt).getHours();
-    map.set(h, (map.get(h) ?? 0) + log.amountMl);
+    map.set(h, (map.get(h) ?? 0) + log.effectiveMl);
   }
   let maxH = 0;
   let maxAmt = 0;

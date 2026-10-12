@@ -23,7 +23,7 @@ export function aggregateByHour(logs: DrinkLog[]): HourlyBar[] {
     const hour = new Date(log.loggedAt).getHours();
     if (!hourMap.has(hour)) hourMap.set(hour, new Map());
     const catMap = hourMap.get(hour)!;
-    catMap.set(log.categoryId, (catMap.get(log.categoryId) ?? 0) + log.amountMl);
+    catMap.set(log.categoryId, (catMap.get(log.categoryId) ?? 0) + log.effectiveMl);
   }
 
   return Array.from(hourMap.entries())
@@ -50,7 +50,7 @@ export function aggregateByWeekday(logs: DrinkLog[], weekStart: Date): WeeklyDat
     const date = toDateStr(addDays(weekStart, i));
     const amount = logs
       .filter((l) => l.logDate === date)
-      .reduce((s, l) => s + l.amountMl, 0);
+      .reduce((s, l) => s + l.effectiveMl, 0);
     return { label, amount, isToday: date === today };
   });
 }
@@ -59,7 +59,7 @@ export function aggregateByWeekday(logs: DrinkLog[], weekStart: Date): WeeklyDat
 export function aggregateByCategory(logs: DrinkLog[]): CategorySlice[] {
   const map = new Map<string, number>();
   for (const log of logs) {
-    map.set(log.categoryId, (map.get(log.categoryId) ?? 0) + log.amountMl);
+    map.set(log.categoryId, (map.get(log.categoryId) ?? 0) + log.effectiveMl);
   }
 
   return Array.from(map.entries()).map(([id, amount]) => {
@@ -73,9 +73,9 @@ export function aggregateByCategory(logs: DrinkLog[]): CategorySlice[] {
   });
 }
 
-/** 총 섭취량 */
+/** 총 섭취량. 진행률과 같은 기준인 effective_ml(카테고리 수분 반영량) 합계 */
 export function totalAmount(logs: DrinkLog[]): number {
-  return logs.reduce((s, l) => s + l.amountMl, 0);
+  return logs.reduce((s, l) => s + l.effectiveMl, 0);
 }
 
 /** 전일 대비 변화량 */
@@ -119,4 +119,14 @@ export function getMonday(d: Date): Date {
   copy.setDate(copy.getDate() + diff);
   copy.setHours(0, 0, 0, 0);
   return copy;
+}
+
+/** 평균 간격(ms) 표기. 분 단위로 먼저 반올림해야 59분 30초 이상이 '60분'이 되지 않는다 */
+export function formatAvgInterval(avgMs: number): string {
+  const totalMins = Math.round(avgMs / 60000);
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hours === 0) return `${mins}분`;
+  if (mins === 0) return `${hours}시간`;
+  return `${hours}시간 ${mins}분`;
 }
