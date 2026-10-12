@@ -6,9 +6,8 @@
 
 ```
 supabase/
-├── schema.sql                  빈 프로젝트를 세우는 전체 구조 (최종 상태)
-├── seed-badge-templates.sql    배지 6종. 없으면 가입해도 배지가 0개가 된다
-└── migrations/                 기존 DB에 적용하는 변경분. 재실행해도 안전하다
+├── schema.sql      빈 프로젝트를 세우는 전체 구조 (최종 상태)
+└── migrations/     기존 DB에 적용하는 변경분. 재실행해도 안전하다
 ```
 
 `schema.sql`은 **최종 상태**를 담는다. `migrations/`의 내용은 이미 반영돼 있으므로
@@ -22,9 +21,15 @@ supabase/
 | `20260831-drink-logs-integrity-checks` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-drink-logs-drop-logdate-default` | ✅ 2026-08-31 | ✅ schema.sql에 포함 |
 | `20260831-profiles-rename-current-title-to-nickname` | ✅ 2026-08-31 | ✅ 2026-08-31 |
+| `20261012-drop-badges` | ⬜ 미적용 | ⬜ 미적용 |
 
 dev는 2026-08-31에 `schema.sql`로 세웠으므로 앞의 세 마이그레이션이 이미 반영된 상태다.
 이후 추가되는 마이그레이션만 양쪽에 따로 적용한다.
+
+> `20261012-drop-badges`는 배지 기능을 제거한 웹 번들을 **먼저 배포한 뒤** DB에 적용한다.
+> 이전 번들은 기록 추가·데이터 초기화 때 `badges`를 읽고 쓰므로, DB를 먼저 지우면
+> 재배포 전까지 기록 저장 후 오류 문구가 뜨고 데이터 초기화가 실패한다.
+> 테이블을 지우므로 되돌릴 수 없다. 획득 이력이 필요하면 적용 전에 백업한다.
 
 > 리네임 마이그레이션은 배포된 번들이 컬럼명을 직접 쓰기 때문에 **DB 적용과 재배포를
 > 붙여서** 진행했다(2026-08-31 완료). 같은 유형의 변경을 다시 할 때도 같은 순서를 지킨다 —
@@ -42,35 +47,26 @@ dev는 2026-08-31에 `schema.sql`로 세웠으므로 앞의 세 마이그레이�
 
 ### 2. 스키마 실행
 
-SQL Editor에서 순서대로. **각각 따로 실행한다** — 여러 문을 한 번에 돌리면
-마지막 결과만 보여서 앞 문장의 실패를 놓친다.
-
-1. `schema.sql`
-2. `seed-badge-templates.sql`
+SQL Editor에서 `schema.sql`을 실행한다. 실패하면 에러가 난 문장부터 원인을 확인한다.
 
 ### 3. 확인
 
 ```sql
--- 테이블 4개 + RLS 전부 true
+-- 테이블 2개 + RLS 전부 true
 select c.relname, c.relrowsecurity
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relkind = 'r' order by c.relname;
 
--- 정책 11건
+-- 정책 7건
 select count(*) from pg_policies where schemaname = 'public';
 
--- CHECK 제약 6건 (profiles_gender, badges_condition_type,
--- badge_templates_condition_type, drink_logs_amount/effective/category)
+-- CHECK 제약 4건 (profiles_gender, drink_logs_amount/effective/category)
 select cl.relname, co.conname
 from pg_constraint co
 join pg_class cl on cl.oid = co.conrelid
 join pg_namespace ns on ns.oid = cl.relnamespace
 where ns.nspname = 'public' and co.contype = 'c'
 order by cl.relname, co.conname;
-
--- 트리거 1건 + 배지 템플릿 6건
-select tgname from pg_trigger where tgname = 'trg_seed_badges';
-select count(*) from badge_templates;
 ```
 
 ### 4. Auth 설정
@@ -130,12 +126,3 @@ grep -c "<dev-project-ref>" dist/assets/*.js   # 0 이어야 정상
 2. dev → 운영 순서로 적용한다.
 3. `schema.sql`에 최종 상태를 반영한다.
 4. 위 "적용 상태" 표를 갱신한다.
-
-## 배지를 추가할 때
-
-`badge_templates`에 INSERT하고 `sort_order`를 지정한 뒤, 기존 사용자 백필만
-재실행한다. 신규 가입자는 트리거가 처리하므로 코드 수정은 필요 없다. 자세한
-쿼리는 `seed-badge-templates.sql` 하단 주석에 있다.
-
-`condition_type`은 `daily_goal` / `streak` / `total_days` / `first_log` 넷 중
-하나여야 한다. 벗어나면 가입 트리거가 롤백되어 **신규 가입이 막힌다**.

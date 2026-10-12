@@ -56,27 +56,47 @@ class _GroupCard extends StatelessWidget {
       );
 }
 
-class _Actions extends ConsumerWidget {
+class _Actions extends ConsumerStatefulWidget {
   const _Actions({required this.full});
 
   final bool full;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
+  ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends ConsumerState<_Actions> {
+  bool _busy = false;
+
+  /// 입력 창이 열린 동안과 요청 중에는 두 버튼을 모두 막아 중복 생성·참여를 방지한다.
+  Future<void> _run(Future<void> Function(BuildContext, WidgetRef) flow) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await flow(context, ref);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool get _disabled => widget.full || _busy;
+
+  @override
+  Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton(
             key: const Key('group-create'),
-            onPressed: full ? null : () => createGroupFlow(context, ref),
+            onPressed: _disabled ? null : () => _run(createGroupFlow),
             child: const Text('그룹 만들기'),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('group-join'),
-            onPressed: full ? null : () => joinGroupFlow(context, ref),
+            onPressed: _disabled ? null : () => _run(joinGroupFlow),
             child: const Text('코드로 참여'),
           ),
-          if (full)
+          if (widget.full)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(

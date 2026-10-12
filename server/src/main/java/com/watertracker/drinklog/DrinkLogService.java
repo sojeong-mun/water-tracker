@@ -1,12 +1,12 @@
 package com.watertracker.drinklog;
 
-import com.watertracker.badge.BadgeEvaluation;
-import com.watertracker.badge.BadgeService;
 import com.watertracker.common.ApiException;
 import com.watertracker.common.ErrorCode;
 import com.watertracker.common.KstDates;
 import com.watertracker.drinklog.DrinkLogDtos.DrinkLogRequest;
+import com.watertracker.profile.ProfileService;
 import com.watertracker.stats.DailyGoalService;
+import com.watertracker.stats.DailyStatsService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DrinkLogService {
 
-    public record Change(DrinkLog log, BadgeEvaluation evaluation) {
+    public record Change(DrinkLog log, int streak) {
     }
 
     private static final long MAX_RANGE_DAYS = 62;
@@ -30,14 +30,16 @@ public class DrinkLogService {
     private static final Instant MIN_LOGGED_AT = OffsetDateTime.parse("2020-01-01T00:00:00+09:00").toInstant();
 
     private final DrinkLogRepository drinkLogs;
-    private final BadgeService badgeService;
+    private final ProfileService profileService;
+    private final DailyStatsService dailyStatsService;
     private final DailyGoalService dailyGoalService;
     private final Clock clock;
 
-    public DrinkLogService(DrinkLogRepository drinkLogs, BadgeService badgeService,
-            DailyGoalService dailyGoalService, Clock clock) {
+    public DrinkLogService(DrinkLogRepository drinkLogs, ProfileService profileService,
+            DailyStatsService dailyStatsService, DailyGoalService dailyGoalService, Clock clock) {
         this.drinkLogs = drinkLogs;
-        this.badgeService = badgeService;
+        this.profileService = profileService;
+        this.dailyStatsService = dailyStatsService;
         this.dailyGoalService = dailyGoalService;
         this.clock = clock;
     }
@@ -50,7 +52,7 @@ public class DrinkLogService {
                 category.effectiveMl(req.amountMl()), loggedAt, KstDates.dateOf(loggedAt),
                 blankToNull(req.subTypeId()), blankToNull(req.subTypeLabel())));
         dailyGoalService.ensure(userId, log.getLogDate());
-        return new Change(log, badgeService.evaluate(userId));
+        return new Change(log, streak(userId));
     }
 
     @Transactional
@@ -62,15 +64,20 @@ public class DrinkLogService {
                 KstDates.dateOf(loggedAt), blankToNull(req.subTypeId()), blankToNull(req.subTypeLabel()));
         drinkLogs.flush();
         dailyGoalService.ensure(userId, log.getLogDate());
-        return new Change(log, badgeService.evaluate(userId));
+        return new Change(log, streak(userId));
     }
 
-    /** 이미 달성한 배지는 기록을 지워도 회수하지 않는다 (웹과 동일). */
     @Transactional
     public int delete(UUID userId, UUID id) {
         drinkLogs.delete(find(userId, id));
         drinkLogs.flush();
-        return badgeService.evaluate(userId).streak();
+        return streak(userId);
+    }
+
+    /** 기록 변경과 같은 트랜잭션에서 호출해야 방금 저장한 기록이 집계에 포함된다. */
+    private int streak(UUID userId) {
+        int goalMl = profileService.get(userId).getDailyGoalMl();
+        return dailyStatsService.streak(userId, goalMl, KstDates.today(clock));
     }
 
     @Transactional(readOnly = true)

@@ -11,21 +11,11 @@
   color: var(--color-text);
 }
 
-.mypage__badge-grid {
-  margin-top: var(--space-4);
-}
-
 /* Edit sheet */
 .mypage-sheet {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.mypage-sheet__badge-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-accent);
 }
 
 .mypage-sheet__text {

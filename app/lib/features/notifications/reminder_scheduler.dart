@@ -10,6 +10,9 @@ import 'reminder_times.dart';
 abstract interface class ReminderScheduler {
   Future<bool> requestPermission();
 
+  /// 휴대폰 설정에서 앱 알림이 허용돼 있는지. 확인할 수 없으면 허용으로 본다.
+  Future<bool> isPermissionGranted();
+
   /// 기존 예약을 모두 지우고 설정대로 다시 등록한다.
   Future<void> apply({required bool enabled, required String start, required String end, required int intervalMin});
 
@@ -17,6 +20,9 @@ abstract interface class ReminderScheduler {
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) => LocalReminderScheduler());
+
+final notificationPermissionProvider =
+    FutureProvider.autoDispose<bool>((ref) => ref.watch(reminderSchedulerProvider).isPermissionGranted());
 
 class LocalReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -62,6 +68,20 @@ class LocalReminderScheduler implements ReminderScheduler {
             .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
             ?.requestPermissions(alert: true, badge: true, sound: true) ??
         false;
+  }
+
+  @override
+  Future<bool> isPermissionGranted() async {
+    await _init();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+              ?.areNotificationsEnabled() ??
+          true;
+    }
+    final options =
+        await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.checkPermissions();
+    return options?.isEnabled ?? true;
   }
 
   @override

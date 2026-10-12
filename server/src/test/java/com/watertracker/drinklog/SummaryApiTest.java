@@ -59,14 +59,4 @@ class SummaryApiTest extends IntegrationTest {
         mvc.perform(get("/api/v1/me/summary").param("date", "2026/10/01").header("Authorization", bearer(user)))
                 .andExpect(status().isBadRequest());
     }
-
-    @Test
-    void 배지_목록을_정렬해서_준다() throws Exception {
-        mvc.perform(get("/api/v1/me/badges").header("Authorization", bearer(user)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6))
-                .andExpect(jsonPath("$[0].label").value("이제 마셔야지"))
-                .andExpect(jsonPath("$[0].achieved").value(false))
-                .andExpect(jsonPath("$[0].achievedAt").doesNotExist());
-    }
 }

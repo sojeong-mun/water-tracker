@@ -16,10 +16,11 @@ class GroupSettingsScreen extends ConsumerWidget {
   final String groupId;
 
   Future<void> _run(BuildContext context, Future<void> Function() action) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await action();
     } catch (e) {
-      if (context.mounted) showErrorSnack(context, e);
+      if (context.mounted) handleGroupError(context, container, groupId, e);
     }
   }
 

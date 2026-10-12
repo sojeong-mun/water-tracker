@@ -8,6 +8,8 @@ export interface EntryData {
   id: string;
   categoryId: string;
   amount: number;
+  /** 진행률 기준량. 카테고리 수분 반영 비율을 적용한 값이다 */
+  effectiveMl: number;
   /** 화면 표시용 'HH:mm' */
   time: string;
   /** 기록 시점의 종류 이름. 물·수동 입력에는 없다 */

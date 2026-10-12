@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:water_tracker/core/api/app_exception.dart';
@@ -104,6 +106,56 @@ void main() {
     expect(find.text('1,500ml / 1,000ml · 100%'), findsOneWidget);
     expect(find.text('500ml / 2,000ml · 25%'), findsOneWidget);
     expect(find.text('연속 3일'), findsOneWidget);
+  });
+
+  testWidgets('만드는 중에는 만들기·참여 버튼을 막아 한 번만 보낸다', (tester) async {
+    backend.groups.createGate = Completer<void>();
+    await openGroups(tester);
+
+    await tester.tap(find.byKey(const Key('group-create')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('dialog-input')), '주말 모임');
+    await tester.tap(find.byKey(const Key('dialog-ok')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const Key('group-create'))).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('group-join'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('group-create')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    backend.groups.createGate!.complete();
+    await tester.pumpAndSettle();
+    expect(backend.groups.calls, ['create:주말 모임']);
+  });
+
+  testWidgets('내보내졌거나 삭제된 그룹에 들어가면 목록으로 돌아가 안내한다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    await openGroups(tester);
+    backend.groups.details.remove('g-1');
+
+    await tester.tap(find.text('물친구'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('그룹에서 내보내졌거나 삭제된 그룹이에요.'), findsOneWidget);
+    expect(find.byKey(const Key('group-create')), findsOneWidget);
+    expect(find.text('물친구'), findsNothing);
+  });
+
+  testWidgets('그룹 화면에 있다가 목표를 바꾸면 그룹 현황을 다시 불러온다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    await openGroups(tester);
+    await tester.tap(find.text('물친구'));
+    await tester.pumpAndSettle();
+    final before = backend.groups.detailCalls;
+
+    await tester.tap(find.text('내 정보'));
+    await tester.pumpAndSettle();
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.byKey(const Key('edit-weight')), 200, scrollable: list);
+    await tester.tap(find.byKey(const Key('edit-weight')));
+    await tester.pumpAndSettle();
+    await enterDialog(tester, '70');
+
+    expect(backend.groups.detailCalls, greaterThan(before));
   });
 
   testWidgets('그룹 탭에 다시 들어오면 목록을 재조회한다', (tester) async {

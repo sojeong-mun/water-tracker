@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'group_actions.dart';
 import 'group_providers.dart';
 import 'widgets/challenge_list_view.dart';
 import 'widgets/invite_dialog.dart';
@@ -19,8 +20,17 @@ class GroupDetailScreen extends ConsumerWidget {
         ('챌린지', ChallengeListView(groupId: groupId)),
       ];
 
+  /// 설정·챌린지 화면은 이 화면 위에 쌓이므로 여기 한 곳에서 처리한다.
+  void _leaveIfGone(BuildContext context, WidgetRef ref, AsyncValue<Object?> next) {
+    if (next.isLoading || !next.hasError || !isNotFound(next.error!)) return;
+    ref.invalidate(groupsProvider);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(groupGoneMessage)));
+    context.go('/groups');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(groupDetailProvider(groupId), (_, next) => _leaveIfGone(context, ref, next));
     final detail = ref.watch(groupDetailProvider(groupId));
     final tabs = _tabs;
     return DefaultTabController(

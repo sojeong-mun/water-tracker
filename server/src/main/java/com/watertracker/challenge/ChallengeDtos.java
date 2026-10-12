@@ -22,12 +22,13 @@ public final class ChallengeDtos {
     }
 
     public record ChallengeSummaryResponse(UUID id, String title, String betText, String startDate, String endDate,
-            int targetDays, String status, int participantCount, boolean joined) {
+            int targetDays, String status, int participantCount, boolean joined, Integer myAchievedDays) {
 
         public static ChallengeSummaryResponse from(ChallengeService.ChallengeView v) {
             Challenge c = v.challenge();
             return new ChallengeSummaryResponse(c.getId(), c.getTitle(), c.getBetText(), c.getStartDate().toString(),
-                    c.getEndDate().toString(), c.getTargetDays(), v.status().json(), v.participantCount(), v.joined());
+                    c.getEndDate().toString(), c.getTargetDays(), v.status().json(), v.participantCount(), v.joined(),
+                    v.myAchievedDays());
         }
     }
 

@@ -20,8 +20,6 @@ public interface DrinkLogRepository extends JpaRepository<DrinkLog, UUID> {
 
     Optional<DrinkLog> findByIdAndUserId(UUID id, UUID userId);
 
-    long countByUserId(UUID userId);
-
     @Query("select new com.watertracker.stats.DailyTotal(d.logDate, sum(d.effectiveMl)) "
             + "from DrinkLog d where d.userId = :userId group by d.logDate")
     List<DailyTotal> sumEffectiveByDate(@Param("userId") UUID userId);

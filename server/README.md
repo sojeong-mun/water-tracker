@@ -98,7 +98,6 @@ prod 프로필에서 `DB_*`, `SMTP_*`, `PUBLIC_BASE_URL`, `MAIL_FROM`, `JWT_SECR
 | POST | `/api/v1/auth/social/kakao` | - |
 | GET/PATCH | `/api/v1/me/profile` | Bearer |
 | GET | `/api/v1/me/summary?date=` | Bearer |
-| GET | `/api/v1/me/badges` | Bearer |
 | GET | `/api/v1/me/sub-types` | Bearer |
 | PUT | `/api/v1/me/sub-types/{categoryId}` | Bearer |
 | POST | `/api/v1/me/reset-data` | Bearer |

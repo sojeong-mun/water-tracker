@@ -56,7 +56,7 @@ water-tracking/
 │  │  ├─ authService.ts     # 로그인/회원가입/로그아웃
 │  │  ├─ drinkService.ts    # 음료 기록 CRUD
 │  │  ├─ profileService.ts  # 사용자 프로필 관리
-│  │  ├─ badgeService.ts    # 배지 조회/갱신
+│  │  ├─ streakService.ts   # 연속 달성일 조회
 │  │  └─ notificationService.ts # 브라우저 알림
 │  ├─ contexts/
 │  │  └─ AuthContext.tsx    # 인증 상태 전역 관리
@@ -65,7 +65,7 @@ water-tracking/
 │  ├─ pages/                # 라우트 단위 페이지
 │  │  ├─ Home.tsx           # 오늘의 음료 기록 + 달성률
 │  │  ├─ Report.tsx         # 일간/주간/월간 리포트
-│  │  ├─ MyPage.tsx         # 프로필, 설정, 배지
+│  │  ├─ MyPage.tsx         # 프로필, 설정
 │  │  └─ Login.tsx          # 로그인/회원가입
 │  ├─ routes/
 │  │  ├─ Router.tsx         # 라우터 설정
@@ -120,8 +120,6 @@ water-tracking/
 | `UserProfile` | 사용자 프로필 (체중, 목표, 알림 설정 등) |
 | `DrinkLog` | 음료 섭취 기록 (카테고리, 원래량, 실효 수분량) |
 | `Category` | 음료 카테고리 (이름, 환산 계수, 아이콘, 색상) |
-| `Badge` | 배지 (조건 유형, 달성 여부) |
-| `BadgeConditionType` | `'daily_goal' \| 'streak' \| 'total_days'` |
 
 ### 서비스 (`src/services/`)
 모든 서비스는 함수 시그니처와 반환 타입이 정의된 **스텁 상태**이며, Supabase 연동 시 구현 필요.
@@ -131,7 +129,7 @@ water-tracking/
 | `authService.ts` | `getCurrentUser()`, `signIn()`, `signUp()`, `signOut()` |
 | `drinkService.ts` | `addDrinkLog()`, `getDrinkLogsByDate()`, `deleteDrinkLog()`, `getDrinkLogsByDateRange()` |
 | `profileService.ts` | `getProfile()`, `updateProfile()`, `calcDailyGoal()` |
-| `badgeService.ts` | `getBadges()`, `checkAndUpdateBadges()` |
+| `streakService.ts` | `getStreak()` |
 | `notificationService.ts` | `requestNotificationPermission()`, `scheduleNotification()`, `cancelNotifications()` |
 
 ### 상수 (`src/constants/categories.ts`)

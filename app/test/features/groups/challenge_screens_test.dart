@@ -68,6 +68,35 @@ void main() {
     expect(backend.challenges.calls.where((c) => c == 'join:c-1'), hasLength(1));
   });
 
+  testWidgets('참여 중인 진행 챌린지 카드에 내 진행을 보여 준다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    backend.challenges.byGroup['g-1'] = [
+      sampleChallenge(status: ChallengeStatus.active, joined: true, participantCount: 2, myAchievedDays: 3),
+    ];
+    await openChallenges(tester);
+
+    expect(find.byKey(const Key('challenge-my-progress')), findsOneWidget);
+    expect(find.text('내 진행 3/5일'), findsOneWidget);
+  });
+
+  testWidgets('목표 일수를 채우면 카드에 목표 달성을 함께 보여 준다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    backend.challenges.byGroup['g-1'] = [
+      sampleChallenge(status: ChallengeStatus.ended, joined: true, myAchievedDays: 5),
+    ];
+    await openChallenges(tester);
+
+    expect(find.text('내 진행 5/5일 · 목표 달성'), findsOneWidget);
+  });
+
+  testWidgets('참여하지 않은 챌린지는 내 진행을 보이지 않는다', (tester) async {
+    backend.groups.put(sampleGroupDetail());
+    backend.challenges.byGroup['g-1'] = [sampleChallenge(status: ChallengeStatus.active)];
+    await openChallenges(tester);
+
+    expect(find.byKey(const Key('challenge-my-progress')), findsNothing);
+  });
+
   testWidgets('종료된 챌린지 상세는 성공·실패를 보여 준다', (tester) async {
     backend.groups.put(sampleGroupDetail());
     backend.challenges.byGroup['g-1'] = [sampleChallenge(status: ChallengeStatus.ended, joined: true)];

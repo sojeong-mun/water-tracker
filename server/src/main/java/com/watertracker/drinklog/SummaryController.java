@@ -47,7 +47,7 @@ public class SummaryController {
         LocalDate target = date == null ? today : parseDate(date);
         int goalMl = profileService.get(userId).getDailyGoalMl();
         Long total = drinkLogs.sumEffectiveOn(userId, target);
-        int streak = dailyStatsService.load(userId, goalMl, today).streak();
+        int streak = dailyStatsService.streak(userId, goalMl, today);
         return new SummaryResponse(target.toString(), total == null ? 0 : total, goalMl, streak);
     }
 

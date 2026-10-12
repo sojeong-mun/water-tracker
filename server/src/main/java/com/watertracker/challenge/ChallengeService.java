@@ -8,6 +8,7 @@ import com.watertracker.group.FriendGroup;
 import com.watertracker.group.GroupService;
 import com.watertracker.stats.GroupRanking;
 import com.watertracker.stats.GroupStatsService;
+import com.watertracker.stats.MemberHistory;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -20,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ChallengeService {
 
-    public record ChallengeView(Challenge challenge, ChallengeStatus status, int participantCount, boolean joined) {
+    /** myAchievedDays: 참여 중이고 시작된 챌린지에서만 값이 있다. */
+    public record ChallengeView(Challenge challenge, ChallengeStatus status, int participantCount, boolean joined,
+            Integer myAchievedDays) {
     }
 
     public record ChallengeResult(Challenge challenge, ChallengeStatus status, boolean joined, boolean groupOwner,
@@ -84,7 +87,7 @@ public class ChallengeService {
         Challenge c = find(challengeId);
         FriendGroup group = groupService.requireMember(userId, c.getGroupId());
         LocalDate today = KstDates.today(clock);
-        LocalDate lastCounted = today.isBefore(c.getEndDate()) ? today : c.getEndDate();
+        LocalDate lastCounted = lastCountedDay(c, today);
         List<UUID> ids = participants.findByChallengeIdOrderByJoinedAtAsc(challengeId).stream()
                 .map(ChallengeParticipant::getUserId)
                 .toList();
@@ -120,8 +123,20 @@ public class ChallengeService {
     }
 
     private ChallengeView view(Challenge c, UUID userId, LocalDate today) {
-        return new ChallengeView(c, c.status(today), (int) participants.countByChallengeId(c.getId()),
-                participants.existsByChallengeIdAndUserId(c.getId(), userId));
+        ChallengeStatus status = c.status(today);
+        boolean joined = participants.existsByChallengeIdAndUserId(c.getId(), userId);
+        Integer myAchievedDays = null;
+        if (joined && status != ChallengeStatus.UPCOMING) {
+            LocalDate lastCounted = lastCountedDay(c, today);
+            MemberHistory me = stats.load(List.of(userId), c.getStartDate(), lastCounted).get(userId);
+            myAchievedDays = me == null ? 0 : me.achievedDays(c.getStartDate(), lastCounted);
+        }
+        return new ChallengeView(c, status, (int) participants.countByChallengeId(c.getId()), joined,
+                myAchievedDays);
+    }
+
+    private static LocalDate lastCountedDay(Challenge c, LocalDate today) {
+        return today.isBefore(c.getEndDate()) ? today : c.getEndDate();
     }
 
     private void requireUpcoming(Challenge c) {

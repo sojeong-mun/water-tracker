@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell/AppShell';
-import { Card } from '../components/Card/Card';
-import { SectionTitle } from '../components/SectionTitle/SectionTitle';
 import { Modal } from '../components/Modal/Modal';
 import { BottomSheet } from '../components/BottomSheet/BottomSheet';
 import { TextField } from '../components/TextField/TextField';
@@ -11,23 +9,19 @@ import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
 import { InfoBanner } from '../components/InfoBanner/InfoBanner';
 import { AlertCircleIcon } from '../components/icons/AlertCircleIcon';
 import { ProfileHeroCard } from '../features/my/components/ProfileHeroCard/ProfileHeroCard';
-import { BadgeGrid } from '../features/my/components/BadgeGrid/BadgeGrid';
 import { GoalSettingCard } from '../features/my/components/GoalSettingCard/GoalSettingCard';
 import { NotificationSettingsCard } from '../features/my/components/NotificationSettingsCard/NotificationSettingsCard';
 import { ProfileEditCard } from '../features/my/components/ProfileEditCard/ProfileEditCard';
 import { AccountActions } from '../features/my/components/AccountActions/AccountActions';
-import { countBadges } from '../features/my/utils/badges';
 import { useAuth } from '../contexts/AuthContext';
 import { updateProfile, calcDailyGoal } from '../services/profileService';
 import { MAX_NICKNAME_LENGTH } from '../constants/profile';
-import { getBadges } from '../services/badgeService';
 import { signOut } from '../services/authService';
 import {
   getNotificationBlockReason,
   requestNotificationPermission,
 } from '../services/notificationService';
 import { supabase } from '../services/supabaseClient';
-import type { Badge } from '../types';
 import './MyPage.css';
 
 function useMediaQuery(query: string): boolean {
@@ -58,32 +52,10 @@ export function MyPage() {
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 900px)');
 
-  const [badges, setBadges] = useState<Badge[]>([]);
-  const [statsReady, setStatsReady] = useState(false);
   const [activeSheet, setActiveSheet] = useState<EditSheet>(null);
   const [editValue, setEditValue] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-
-  // 배지 로드
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    getBadges(user.userId)
-      .then((list) => {
-        if (!cancelled) setBadges(list);
-      })
-      .catch((err) => console.error('배지 조회 실패:', err))
-      // 실패해도 표시는 열어준다. 계속 숨기면 원인 없이 빈 칸만 남는다
-      .finally(() => {
-        if (!cancelled) setStatsReady(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
-
-  const badgeCounts = countBadges(badges);
 
   // 낙관적 업데이트 헬퍼
   const saveProfile = useCallback(
@@ -221,14 +193,6 @@ export function MyPage() {
         .delete()
         .eq('user_id', user.userId);
       if (logsError) throw new Error(logsError.message);
-
-      const { error: badgesError } = await supabase
-        .from('badges')
-        .update({ achieved: false, achieved_at: null })
-        .eq('user_id', user.userId);
-      if (badgesError) throw new Error(badgesError.message);
-
-      setBadges(await getBadges(user.userId));
       setNotice(null);
     } catch (err) {
       console.error('데이터 초기화 실패:', err);
@@ -315,21 +279,7 @@ export function MyPage() {
         )}
 
         {/* 프로필 요약 */}
-        <ProfileHeroCard
-          nickname={user.nickname}
-          earnedCount={badgeCounts.earned}
-          totalCount={badgeCounts.total}
-          statsReady={statsReady}
-          isMobile={isMobile}
-        />
-
-        {/* 획득한 배지 */}
-        <Card>
-          <SectionTitle>획득한 배지</SectionTitle>
-          <div className="mypage__badge-grid">
-            <BadgeGrid badges={badges} />
-          </div>
-        </Card>
+        <ProfileHeroCard nickname={user.nickname} />
 
         {/* 목표 설정 */}
         <GoalSettingCard

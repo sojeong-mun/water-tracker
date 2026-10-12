@@ -88,6 +88,7 @@ class _ChallengeCard extends StatelessWidget {
               ]),
               if (c.betText.isNotEmpty) Text('내기: ${c.betText}'),
               Text('${rankingPeriodLabel(c.startDate, c.endDate)} · 목표 ${c.targetDays}일 · 참여 ${c.participantCount}명'),
+              if (c.myAchievedDays case final days?) _MyProgress(achievedDays: days, targetDays: c.targetDays),
               if (c.status == ChallengeStatus.upcoming)
                 Align(
                   alignment: Alignment.centerRight,
@@ -96,6 +97,30 @@ class _ChallengeCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MyProgress extends StatelessWidget {
+  const _MyProgress({required this.achievedDays, required this.targetDays});
+
+  final int achievedDays;
+  final int targetDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '내 진행 $achievedDays/$targetDays일';
+    return Padding(
+      key: const Key('challenge-my-progress'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LinearProgressIndicator(value: (achievedDays / targetDays).clamp(0, 1).toDouble(), semanticsLabel: '내 진행'),
+          const SizedBox(height: 4),
+          Text(achievedDays >= targetDays ? '$label · 목표 달성' : label),
+        ],
       ),
     );
   }
@@ -124,7 +149,7 @@ class _ChallengeJoinButtonState extends ConsumerState<ChallengeJoinButton> {
       container.invalidate(challengesProvider(widget.groupId));
       container.invalidate(challengeDetailProvider(widget.challengeId));
     } catch (e) {
-      if (mounted) showErrorSnack(context, e);
+      if (mounted) handleGroupError(context, container, widget.groupId, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -11,6 +11,7 @@ class ChallengeSummary {
     required this.status,
     required this.participantCount,
     required this.joined,
+    this.myAchievedDays,
   });
 
   factory ChallengeSummary.fromJson(Map<String, dynamic> json) => ChallengeSummary(
@@ -23,6 +24,7 @@ class ChallengeSummary {
         status: ChallengeStatus.values.byName(json['status'] as String),
         participantCount: json['participantCount'] as int,
         joined: json['joined'] as bool,
+        myAchievedDays: json['myAchievedDays'] as int?,
       );
 
   final String id;
@@ -34,6 +36,9 @@ class ChallengeSummary {
   final ChallengeStatus status;
   final int participantCount;
   final bool joined;
+
+  /// 참여 중이고 시작된 챌린지에서만 값이 있다.
+  final int? myAchievedDays;
 }
 
 class ChallengeParticipant {
