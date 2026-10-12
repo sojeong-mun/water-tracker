@@ -56,14 +56,24 @@ class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
       container.invalidate(challengesProvider(groupId));
       if (mounted) context.go('/groups/$groupId');
     } catch (e) {
-      if (mounted) showErrorSnack(context, e);
+      if (mounted) handleGroupError(context, container, groupId, e);
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
   }
 
+  /// 챌린지가 삭제됐거나 그룹에서 나간 경우. 그룹까지 사라졌는지는 그룹 상세 화면이 판단한다.
+  void _leaveIfGone(AsyncValue<ChallengeDetail> next) {
+    if (next.isLoading || !next.hasError || !isNotFound(next.error!)) return;
+    ref.invalidate(challengesProvider(groupId));
+    ref.invalidate(groupDetailProvider(groupId));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('챌린지를 찾을 수 없어요.')));
+    context.go('/groups/$groupId');
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(challengeDetailProvider(challengeId), (_, next) => _leaveIfGone(next));
     final detail = ref.watch(challengeDetailProvider(challengeId));
     final c = detail.value;
     return Scaffold(

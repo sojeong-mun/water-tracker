@@ -60,6 +60,7 @@ ChallengeSummary sampleChallenge({
   ChallengeStatus status = ChallengeStatus.upcoming,
   int participantCount = 0,
   bool joined = false,
+  int? myAchievedDays,
 }) =>
     ChallengeSummary(
       id: id,
@@ -71,6 +72,7 @@ ChallengeSummary sampleChallenge({
       status: status,
       participantCount: participantCount,
       joined: joined,
+      myAchievedDays: myAchievedDays,
     );
 
 ChallengeDetail sampleChallengeDetail({
@@ -100,6 +102,7 @@ class FakeGroupRepository implements GroupRepository {
   final calls = <String>[];
   Object? error;
   int detailCalls = 0;
+  Completer<void>? createGate;
   var _seq = 0;
 
   void put(GroupDetail detail) => details[detail.id] = detail;
@@ -121,6 +124,7 @@ class FakeGroupRepository implements GroupRepository {
   @override
   Future<GroupDetail> create(String name) async {
     calls.add('create:$name');
+    await createGate?.future;
     if (error != null) throw error!;
     final detail = sampleGroupDetail(id: 'g-new-${_seq++}', name: name);
     put(detail);

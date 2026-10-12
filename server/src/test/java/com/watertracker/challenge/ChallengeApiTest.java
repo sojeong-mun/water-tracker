@@ -161,6 +161,26 @@ class ChallengeApiTest extends GroupTestSupport {
     }
 
     @Test
+    void 목록에_참여한_시작된_챌린지의_내_달성_일수를_준다() throws Exception {
+        UUID id = createDefault();
+        participate(member, id);
+        String listUrl = "/api/v1/groups/" + group.id() + "/challenges";
+
+        mvc.perform(get(listUrl).header("Authorization", bearer(member)))
+                .andExpect(jsonPath("$[0].myAchievedDays").doesNotExist());
+
+        insertLog(member.id(), "2026-10-07", 2000);
+        insertLog(member.id(), "2026-10-08", 2000);
+        setToday("2026-10-08");
+
+        mvc.perform(get(listUrl).header("Authorization", bearer(member)))
+                .andExpect(jsonPath("$[0].status").value("active"))
+                .andExpect(jsonPath("$[0].myAchievedDays").value(2));
+        mvc.perform(get(listUrl).header("Authorization", bearer(owner)))
+                .andExpect(jsonPath("$[0].myAchievedDays").doesNotExist());
+    }
+
+    @Test
     void 삭제는_방장이_예정_상태에서만() throws Exception {
         UUID id = createDefault();
         mvc.perform(delete("/api/v1/challenges/" + id).header("Authorization", bearer(member)))

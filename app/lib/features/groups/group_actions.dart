@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/app_exception.dart';
 import '../../core/error_messages.dart';
 import '../../data/models/group.dart';
 import '../../data/repositories/group_repository.dart';
@@ -15,9 +16,21 @@ String? validateGroupName(String value) {
   return name.isEmpty || name.length > 20 ? '이름은 1~20자로 입력해 주세요.' : null;
 }
 
+const groupGoneMessage = '그룹에서 내보내졌거나 삭제된 그룹이에요.';
+
+/// 서버는 그룹 멤버가 아니면 NOT_FOUND를 준다(강퇴·그룹 삭제 포함).
+bool isNotFound(Object error) => error is ApiException && error.code == 'NOT_FOUND';
+
 void showErrorSnack(BuildContext context, Object error) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(error))));
+}
+
+/// 그룹 하위 화면의 요청이 NOT_FOUND면 그룹 상세를 다시 불러 멤버 여부를 확인한다.
+/// 멤버가 아니면 [GroupDetailScreen]이 그룹 목록으로 돌려보낸다.
+void handleGroupError(BuildContext context, ProviderContainer container, String groupId, Object error) {
+  if (isNotFound(error)) container.invalidate(groupDetailProvider(groupId));
+  showErrorSnack(context, error);
 }
 
 Future<void> createGroupFlow(BuildContext context, WidgetRef ref) async {

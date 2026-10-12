@@ -88,6 +88,7 @@ class TodayController extends AsyncNotifier<TodayData> {
     ref.invalidate(groupsProvider);
     ref.invalidate(groupDetailProvider);
     ref.invalidate(rankingProvider);
+    ref.invalidate(challengesProvider);
     ref.invalidate(challengeDetailProvider);
   }
 }
