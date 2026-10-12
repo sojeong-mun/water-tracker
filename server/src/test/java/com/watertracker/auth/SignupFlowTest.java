@@ -21,7 +21,7 @@ class SignupFlowTest extends IntegrationTest {
     }
 
     @Test
-    void 가입하면_사용자_프로필_배지가_생기고_인증_메일이_발송된다() throws Exception {
+    void 가입하면_사용자와_프로필이_생기고_인증_메일이_발송된다() throws Exception {
         signup("""
                 {"email":"New@Test.com","password":"password123","nickname":" 물요정 ","weightKg":70,"marketingConsent":true}
                 """);
@@ -31,7 +31,6 @@ class SignupFlowTest extends IntegrationTest {
         assertThat(jdbc.queryForObject("select marketing_consent from users", Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("select nickname from profiles", String.class)).isEqualTo("물요정");
         assertThat(jdbc.queryForObject("select daily_goal_ml from profiles", Integer.class)).isEqualTo(2310);
-        assertThat(jdbc.queryForObject("select count(*) from badges", Integer.class)).isEqualTo(6);
         assertThat(mailer.sent()).hasSize(1);
         assertThat(mailer.sent().get(0).to()).isEqualTo("new@test.com");
         assertThat(mailer.sent().get(0).link()).startsWith("http://localhost:8080/api/v1/auth/verify?token=");

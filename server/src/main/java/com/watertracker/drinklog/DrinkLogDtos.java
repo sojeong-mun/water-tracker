@@ -1,12 +1,10 @@
 package com.watertracker.drinklog;
 
-import com.watertracker.badge.BadgeResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.util.List;
 import java.util.UUID;
 
 public final class DrinkLogDtos {
@@ -40,7 +38,7 @@ public final class DrinkLogDtos {
         }
     }
 
-    public record DrinkLogChangeResponse(DrinkLogResponse log, int streak, List<BadgeResponse> newBadges) {
+    public record DrinkLogChangeResponse(DrinkLogResponse log, int streak) {
     }
 
     public record StreakResponse(int streak) {

@@ -1,6 +1,5 @@
 package com.watertracker.drinklog;
 
-import com.watertracker.badge.BadgeResponse;
 import com.watertracker.common.ApiException;
 import com.watertracker.common.CurrentUser;
 import com.watertracker.common.ErrorCode;
@@ -71,9 +70,6 @@ public class DrinkLogController {
     }
 
     private static DrinkLogChangeResponse toResponse(DrinkLogService.Change change) {
-        return new DrinkLogChangeResponse(
-                DrinkLogResponse.from(change.log()),
-                change.evaluation().streak(),
-                change.evaluation().newBadges().stream().map(BadgeResponse::from).toList());
+        return new DrinkLogChangeResponse(DrinkLogResponse.from(change.log()), change.streak());
     }
 }

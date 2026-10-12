@@ -13,7 +13,7 @@ interface BrandPanelProps {
 const defaultFeatures = [
   '한 번의 탭으로 빠른 기록',
   '일간 · 주간 리포트',
-  '배지와 타이틀 리워드',
+  '연속 달성일로 쌓이는 습관',
 ];
 
 export function BrandPanel({
@@ -39,7 +39,7 @@ export function BrandPanel({
           <p className="brand-panel__sub">
             {sub ?? (
               <>
-                목표 설정부터 리포트, 배지까지
+                목표 설정부터 리포트까지
                 <br />
                 습관이 쌓이는 물 마시기 기록장
               </>

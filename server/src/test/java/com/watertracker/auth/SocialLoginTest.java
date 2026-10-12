@@ -23,7 +23,7 @@ class SocialLoginTest extends IntegrationTest {
     }
 
     @Test
-    void 구글_첫_로그인은_사용자_프로필_배지를_만들고_토큰을_준다() throws Exception {
+    void 구글_첫_로그인은_사용자와_프로필을_만들고_토큰을_준다() throws Exception {
         googleVerifier.register("g-token",
                 new SocialProfile("google", "g-sub-1", "g@gmail.com", "아주아주긴구글사용자이름입니다"));
 
@@ -36,7 +36,6 @@ class SocialLoginTest extends IntegrationTest {
         assertThat(jdbc.queryForObject("select email_verified from users", Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("select email from user_identities", String.class)).isEqualTo("g@gmail.com");
         assertThat(jdbc.queryForObject("select nickname from profiles", String.class)).isEqualTo("아주아주긴구글사용자이름");
-        assertThat(jdbc.queryForObject("select count(*) from badges", Integer.class)).isEqualTo(6);
     }
 
     @Test

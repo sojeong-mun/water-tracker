@@ -115,10 +115,6 @@
   --color-warning-tint-border: #f5e6c4;
   --color-warning-ink: #7a5c1e;
 
-  /* badge locked */
-  --color-neutral-tint: #f0f0ef;
-  --color-neutral-tint-border: #d9d9d8;
-
   /* breakpoint */
   --bp-md: 900px;
 }
@@ -203,8 +199,4 @@
   --color-warning-tint: #2a2518;
   --color-warning-tint-border: #3d3520;
   --color-warning-ink: #d4a24e;
-
-  /* badge locked dark */
-  --color-neutral-tint: #2a2f38;
-  --color-neutral-tint-border: #3a4556;
 }

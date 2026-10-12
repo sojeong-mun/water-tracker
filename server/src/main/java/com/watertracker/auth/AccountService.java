@@ -1,6 +1,5 @@
 package com.watertracker.auth;
 
-import com.watertracker.badge.BadgeSeeder;
 import com.watertracker.common.ApiException;
 import com.watertracker.common.ErrorCode;
 import com.watertracker.profile.Profile;
@@ -25,16 +24,14 @@ public class AccountService {
     private final UserRepository users;
     private final UserIdentityRepository identities;
     private final ProfileRepository profiles;
-    private final BadgeSeeder badgeSeeder;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public AccountService(UserRepository users, UserIdentityRepository identities, ProfileRepository profiles,
-            BadgeSeeder badgeSeeder, PasswordEncoder passwordEncoder, Clock clock) {
+            PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
         this.identities = identities;
         this.profiles = profiles;
-        this.badgeSeeder = badgeSeeder;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
@@ -84,6 +81,5 @@ public class AccountService {
 
     void initializeUserData(UUID userId, String nickname, BigDecimal weightKg) {
         profiles.saveAndFlush(Profile.create(userId, nickname, weightKg, clock.instant()));
-        badgeSeeder.seedFor(userId);
     }
 }

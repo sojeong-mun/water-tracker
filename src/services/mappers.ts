@@ -1,4 +1,4 @@
-import type { UserProfile, DrinkLog, Badge, BadgeConditionType } from '../types';
+import type { UserProfile, DrinkLog } from '../types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -59,19 +59,5 @@ export function toDrinkLog(row: Row): DrinkLog {
     subType: row.sub_type_id
       ? { id: row.sub_type_id, label: row.sub_type_label ?? row.sub_type_id }
       : null,
-  };
-}
-
-/** DB row → Badge */
-export function toBadge(row: Row): Badge {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    label: row.label,
-    description: row.description,
-    conditionType: row.condition_type as BadgeConditionType,
-    conditionValue: row.condition_value,
-    achieved: row.achieved,
-    achievedAt: row.achieved_at ?? null,
   };
 }

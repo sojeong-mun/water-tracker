@@ -28,12 +28,6 @@
   min-width: 0;
 }
 
-.profile-hero__label {
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.75;
-}
-
 .profile-hero__name {
   font-size: 18px;
   font-weight: 900;
@@ -41,39 +35,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.profile-hero__title {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
-  font-weight: 600;
-  opacity: 0.85;
-  min-width: 0;
-}
-
-.profile-hero__title svg {
-  flex-shrink: 0;
-}
-
-.profile-hero__badge-count {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.profile-hero__badge-label {
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.75;
-}
-
-.profile-hero__badge-value {
-  font-size: 16px;
-  font-weight: 800;
 }
 
 @media (max-width: 900px) {
@@ -90,17 +51,4 @@
   .profile-hero__name {
     font-size: 16px;
   }
-
-  .profile-hero__title {
-    font-size: 12px;
-  }
-
-  .profile-hero__badge-value {
-    font-size: 15px;
-  }
-}
-
-/* 배지 조회 전. 값을 감추되 자리는 잡아둬 로드 시점에 레이아웃이 튀지 않게 한다 */
-.profile-hero--pending {
-  visibility: hidden;
 }

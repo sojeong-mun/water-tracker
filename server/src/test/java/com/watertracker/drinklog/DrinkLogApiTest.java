@@ -1,6 +1,5 @@
 package com.watertracker.drinklog;
 
-import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -42,7 +41,7 @@ class DrinkLogApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.log.effectiveMl").value(500))
                 .andExpect(jsonPath("$.log.logDate").value("2026-10-06"))
                 .andExpect(jsonPath("$.log.loggedAt").value("2026-10-06T03:00:00Z"))
-                .andExpect(jsonPath("$.newBadges[*].conditionType").value(hasItem("first_log")));
+                .andExpect(jsonPath("$.newBadges").doesNotExist());
     }
 
     @Test
@@ -61,10 +60,9 @@ class DrinkLogApiTest extends IntegrationTest {
     }
 
     @Test
-    void 목표를_채우면_daily_goal_배지와_streak_1을_돌려준다() throws Exception {
+    void 목표를_채우면_streak_1을_돌려준다() throws Exception {
         create(user, "{\"categoryId\":\"water\",\"amountMl\":2000}")
-                .andExpect(jsonPath("$.streak").value(1))
-                .andExpect(jsonPath("$.newBadges[*].label").value(hasItem("오늘도 마셔야지")));
+                .andExpect(jsonPath("$.streak").value(1));
     }
 
     @Test

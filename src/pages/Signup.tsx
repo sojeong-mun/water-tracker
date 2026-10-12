@@ -15,7 +15,7 @@ const signupBrand = {
     </>
   ),
   sub: '몸무게만 알려주면 하루 목표량을 자동으로 계산해 드려요',
-  features: ['목표 자동 계산', '기상·취침 맞춤 알림', '첫 기록에 배지 획득'],
+  features: ['목표 자동 계산', '기상·취침 맞춤 알림', '일간 · 주간 리포트'],
 };
 
 export function Signup() {
