@@ -10,7 +10,7 @@
 
 1. **SSH 키** (Git Bash): `ssh-keygen -t ed25519 -f ~/.ssh/oracle_water_tracker -C water-tracker`
    - 개인 키 `~/.ssh/oracle_water_tracker`는 PC에만 둔다. 공개 키(`.pub`)를 VM 생성 때 붙여 넣는다
-2. **Oracle Cloud 가입**: 카드 인증, 홈 리전 선택(나중에 못 바꿈. 서울 `ap-seoul-1` 또는 춘천 `ap-chuncheon-1`)
+2. **Oracle Cloud 가입**: 카드 인증, 홈 리전 선택(나중에 못 바꿈. 서울 `ap-seoul-1` 또는 춘천 `ap-chuncheon-1`. 가입 화면에 없으면 도쿄 `ap-tokyo-1`(Japan East) — 2026-10-12 실제 선택. 서버·VM 시간대는 `Asia/Seoul` 고정이라 리전과 무관)
 3. **VM 생성**: Compute → Instances → Create instance
    - Image: Canonical Ubuntu (최신 LTS), Shape: Ampere(ARM) `VM.Standard.A1.Flex` — 무료 한도 안에서 OCPU 1~2, 메모리 6~12GB (가입 시점 무료 한도를 화면에서 확인)
    - SSH keys: 1번의 `.pub` 내용 붙여 넣기
